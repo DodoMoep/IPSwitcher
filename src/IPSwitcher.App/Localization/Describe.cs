@@ -1,4 +1,5 @@
 using IPSwitcher.Core.Configuration;
+using IPSwitcher.Core.Diagnostics;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Net;
 using IPSwitcher.Core.Validation;
@@ -15,6 +16,8 @@ public static class Describe
         AddGatewayStep s => Loc.Format("Step_AddGateway", s.Gateway.NextHop),
         RemoveAddressStep s => Loc.Format("Step_RemoveAddress", s.Address),
         AddAddressStep s => Loc.Format("Step_AddAddress", s.Address),
+        RemoveRouteStep s => Loc.Format("Step_RemoveRoute", s.Route.DestinationPrefix, s.Route.NextHop),
+        AddRouteStep s => Loc.Format(s.Route.Persistent ? "Step_AddRoute" : "Step_AddTemporaryRoute", s.Route.DestinationPrefix, s.Route.NextHop),
         SetInterfaceMetricStep { Metric: null } => Loc.Get("Step_MetricAutomatic"),
         SetInterfaceMetricStep s => Loc.Format("Step_Metric", s.Metric),
         SetDnsServersStep { Servers: "" } s => Loc.Format("Step_DnsAutomatic", Family(s.Ipv6)),
@@ -100,7 +103,22 @@ public static class Describe
             parts.Add(Loc.Get("Profile_DnsAutomatic"));
         }
 
+        if (profile.Routes.Count > 0)
+        {
+            parts.Add(Loc.Format("Profile_Routes", profile.Routes.Count));
+        }
+
         return string.Join(" · ", parts);
+    }
+
+    public static string Ping(PingOutcome outcome, System.Net.IPAddress target) => Loc.Of(outcome.Status, outcome.Address ?? target, outcome.Milliseconds);
+
+    public static string Statistics(PingStatistics statistics)
+    {
+        var text = Loc.Format("Tools_PingSummary", statistics.Sent, statistics.Received, statistics.LossPercent);
+        return statistics.Average is { } average
+            ? $"{text} · {Loc.Format("Tools_PingTimes", statistics.Minimum, statistics.Maximum, average)}"
+            : text;
     }
 
     public static string Snapshot(InterfaceSnapshot snapshot)

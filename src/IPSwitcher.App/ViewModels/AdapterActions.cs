@@ -23,12 +23,23 @@ public sealed class AdapterActions(ChangeService changes, ProfileService profile
             return;
         }
 
-        var editor = ProfileEditorViewModel.ForAdapter(profiles.CreateFrom(configuration));
+        var current = profiles.CreateFrom(configuration);
+        var editor = ProfileEditorViewModel.ForAdapter(current);
         if (ui.ShowEditor(editor))
         {
             var edited = editor.ToProfile();
-            ui.ShowApply(new ChangeRequest(InterfaceTarget.FromProfile(edited), ChangeReason.ManualChange), item.Adapter.Id);
+            var target = InterfaceTarget.FromProfile(edited);
+
+            // The editor showed exactly these routes, so whatever is missing now was removed by the user.
+            target = target with { RemovedRoutes = [.. current.Routes.Except(target.Routes)] };
+            ui.ShowApply(new ChangeRequest(target, ChangeReason.ManualChange), item.Adapter.Id);
         }
+    }
+
+    public void CopyConfiguration(AdapterItem item)
+    {
+        ui.CopyText(item.ToReport());
+        ui.NotifySuccess(Loc.Get("Tools_Copied"));
     }
 
     public async Task SaveAsProfileAsync(AdapterItem item)

@@ -6,13 +6,13 @@
 - Nur `IPSwitcher.ElevatedHelper.exe` verlangt Administratorrechte, jeweils für **eine** Operation.
 - Der Helper kennt eine feste Liste typisierter Operationen. Er startet keine Prozesse, führt keine Skripte aus
   und nimmt keine Befehle, Pfade oder Klassennamen entgegen.
-- Keine Telemetrie. Bisher stellt IPSwitcher keinerlei Internetverbindung her.
+- Keine Telemetrie. Netzwerkverbindungen entstehen nur durch die Werkzeuge, wenn der Benutzer sie startet.
 
 ## Operationen des Helpers
 
 | Anforderung | Parameter |
 |---|---|
-| `applyConfiguration` | Interface-GUID, Zielzustand (Adressen, Gateways, Metrik, DNS, Routen), Bestätigungszeit |
+| `applyConfiguration` | Interface-GUID, Zielzustand (Adressen, Gateways, Metrik, DNS, anzulegende und zu entfernende Routen), Bestätigungszeit |
 | `setAdapterState` | Interface-GUID, ein/aus |
 | `renameAdapter` | Interface-GUID, neuer Name |
 | `renewDhcpLease` | Interface-GUID |
@@ -49,6 +49,7 @@ eine Nachricht an.
 | Einschleusen von Befehlen | Es gibt keinen Befehlstext. Werte gehen als typisierte Parameter an CIM bzw. iphlpapi |
 | Erhöhter Schreibzugriff auf Benutzerverzeichnisse | Der Helper schreibt keine Dateien |
 | Manipulierte Importdatei | Reine Daten mit fester Kennung und Größenlimit; jedes Profil wird wie eine Eingabe geprüft, ungültige werden ausgelassen |
+| Manipulierte DNS-Antwort | Längen und Verweise werden geprüft, Steuerzeichen ersetzt; Antworten anderer Absender verwirft Windows |
 | Hängender Helper | Zeitlimits für Verbindung und jede erwartete Nachricht |
 
 Die Pipe-Berechtigung schließt Administratoren ein, weil in Firmenumgebungen oft ein *anderes*

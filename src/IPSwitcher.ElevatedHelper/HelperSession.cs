@@ -85,8 +85,8 @@ internal sealed class HelperSession(INetworkReader reader, INetworkWriter writer
         return await WaitForDecisionAsync(channel, seconds).ConfigureAwait(false) switch
         {
             true => result,
-            false => await executor.RevertAsync(request.InterfaceGuid, before, OperationStatus.RevertedOnRequest, result).ConfigureAwait(false),
-            null => await executor.RevertAsync(request.InterfaceGuid, before, OperationStatus.RevertedUnconfirmed, result).ConfigureAwait(false),
+            false => await executor.RevertAsync(request.InterfaceGuid, before, request.Target, OperationStatus.RevertedOnRequest, result).ConfigureAwait(false),
+            null => await executor.RevertAsync(request.InterfaceGuid, before, request.Target, OperationStatus.RevertedUnconfirmed, result).ConfigureAwait(false),
         };
     }
 

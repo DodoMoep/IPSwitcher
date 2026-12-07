@@ -55,12 +55,13 @@ IPSwitcher/
 │  ├─ IPSwitcher.Core/
 │  │  ├─ Abstractions/           INetworkReader, INetworkWriter, Repositories, ...
 │  │  ├─ Configuration/          Zielzustand, Planer, Executor, Konfliktanalyse
+│  │  ├─ Diagnostics/            Ping-Statistik, Traceroute, DNS-Protokoll
 │  │  ├─ Ipc/                    Nachrichten und Framing
 │  │  ├─ Models/                 Profile, Adapter, Snapshots, Sicherungen, Einstellungen
 │  │  ├─ Net/                    IPv4-Rechenfunktionen
 │  │  ├─ Profiles/               Profildienst, Erzeugung aus Ist-Zustand
 │  │  └─ Validation/             Regeln mit Fehlercodes
-│  ├─ IPSwitcher.Infrastructure/ Network, Storage, Privileged, Logging
+│  ├─ IPSwitcher.Infrastructure/ Network, Diagnostics, Storage, Privileged, Windows, Logging
 │  └─ IPSwitcher.ElevatedHelper/
 ├─ tests/
 │  ├─ IPSwitcher.Tests/
@@ -106,7 +107,7 @@ Spalte „Phase“: ab wann das Feld im Code existiert. Spätere Felder sind add
 | `categoryId`, `color`, `icon`, `isFavorite` | | 2 |
 | `ipv6.mode`, `ipv6.addresses[]`, `ipv6.gateway` | `unchanged` · `automatic` · `static` | 2 |
 | `confirmation` | `default` · `always` · `never` | 2 |
-| `routes[]` | Ziel, Präfix, Next Hop, Metrik, Persistenz | 3 |
+| `routes[]` | `destinationPrefix`, `nextHop`, `metric`, `persistent` | 3 |
 
 DNS ist bewusst ein eigener Bereich und unabhängig von der IPv4-Konfiguration.
 
@@ -140,6 +141,7 @@ Dieses Format haben auch Exportdateien. Ihre Daten tragen zusätzlich die Kennun
 | Datei | Inhalt |
 |---|---|
 | `profiles.json`, `categories.json`, `settings.json` | Benutzerdaten |
+| `managed-routes.json` | von IPSwitcher angelegte Routen |
 | `pending.json` | Vermerk über eine unbestätigte Änderung |
 | `backups\`, `history\` | je Sicherung bzw. Änderung eine Datei |
 
@@ -168,3 +170,4 @@ Der Interface-Index wird erst unmittelbar vor einer Operation aus der GUID ermit
 | E8 | `AddIPAddress` für IPv4-Adressen neben DHCP | `New-NetIPAddress` schaltet DHCP ab, siehe [NETWORK_CONFIGURATION.md](docs/NETWORK_CONFIGURATION.md). |
 | E9 | Tray-Symbol über Windows Forms | WPF bietet keines. Windows Forms gehört zur .NET-Desktop-Laufzeit, es kommt kein Paket hinzu. |
 | E10 | SDK über `global.json` auf .NET 10 festgelegt | Sonst würde stillschweigend ein neueres installiertes SDK benutzt. |
+| E11 | Eigener DNS-Client statt eines Pakets | Windows bietet keine API, die einen bestimmten Server nach einem bestimmten Typ fragt und strukturierte Daten liefert. Der benötigte Teil des Protokolls ist klein und vollständig getestet. |

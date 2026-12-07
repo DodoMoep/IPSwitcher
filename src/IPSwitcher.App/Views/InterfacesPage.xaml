@@ -71,6 +71,7 @@
           <ui:DropDownButton.Flyout>
             <ContextMenu>
               <ui:MenuItem Command="{Binding SaveAsProfileCommand}" Header="{l:Loc Action_SaveAsProfile}" Icon="{ui:SymbolIcon Save24}" />
+              <ui:MenuItem Command="{Binding CopyCommand}" Header="{l:Loc Tools_CopyConfiguration}" Icon="{ui:SymbolIcon Copy24}" />
               <ui:MenuItem Command="{Binding RenewLeaseCommand}" Header="{l:Loc Action_RenewLease}" Icon="{ui:SymbolIcon ArrowSync24}" />
               <ui:MenuItem Command="{Binding RenameCommand}" Header="{l:Loc Action_Rename}" Icon="{ui:SymbolIcon Rename24}" />
               <Separator />
@@ -82,42 +83,7 @@
       </WrapPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto">
         <ui:Card VerticalAlignment="Top">
-          <ItemsControl Focusable="False" ItemsSource="{Binding Selected.Details}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Grid Margin="0,5">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="140" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Style="{StaticResource Secondary}" Text="{Binding Label}" />
-                  <!-- A text box, so that values can be selected and copied. -->
-                  <TextBox
-                    Grid.Column="1"
-                    Padding="0"
-                    AutomationProperties.Name="{Binding Label}"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                    IsReadOnly="True"
-                    Text="{Binding Value, Mode=OneWay}"
-                    TextWrapping="Wrap">
-                    <TextBox.Style>
-                      <Style TargetType="TextBox">
-                        <Setter Property="Template">
-                          <Setter.Value>
-                            <ControlTemplate TargetType="TextBox">
-                              <ScrollViewer x:Name="PART_ContentHost" Margin="-2,0,0,0" VerticalScrollBarVisibility="Disabled" />
-                            </ControlTemplate>
-                          </Setter.Value>
-                        </Setter>
-                      </Style>
-                    </TextBox.Style>
-                  </TextBox>
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <ItemsControl Focusable="False" ItemTemplate="{StaticResource DetailRow}" ItemsSource="{Binding Selected.Details}" />
         </ui:Card>
       </ScrollViewer>
     </DockPanel>

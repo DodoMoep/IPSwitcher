@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using IPSwitcher.App.Localization;
 using IPSwitcher.Core.Configuration;
+using IPSwitcher.Core.Diagnostics;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Profiles;
 using IPSwitcher.Core.Validation;
@@ -26,6 +27,11 @@ public partial class LocalizationTests
     [InlineData(typeof(AppLanguage))]
     [InlineData(typeof(AppTheme))]
     [InlineData(typeof(ApplyMode))]
+    [InlineData(typeof(AddressPreference))]
+    [InlineData(typeof(DnsResponseCode))]
+    [InlineData(typeof(NeighborState))]
+    [InlineData(typeof(PingStatus))]
+    [InlineData(typeof(PortStatus))]
     [InlineData(typeof(ConfirmationMode))]
     [InlineData(typeof(ImportConflictMode))]
     [InlineData(typeof(Ipv6Mode))]
@@ -70,6 +76,8 @@ public partial class LocalizationTests
             new SetDhcpStep(true), new SetDhcpStep(false),
             new AddGatewayStep(new("1.1.1.1")), new RemoveGatewayStep(new("1.1.1.1")),
             new AddAddressStep(new("1.1.1.1", 8)), new RemoveAddressStep(new("1.1.1.1", 8)),
+            new AddRouteStep(new("10.0.0.0/8", "1.1.1.1", 1)), new RemoveRouteStep(new("10.0.0.0/8", "1.1.1.1", 1)),
+            new AddRouteStep(new("10.0.0.0/8", "1.1.1.1", 1) { Persistent = false }),
             new SetInterfaceMetricStep(null), new SetInterfaceMetricStep(1),
             new SetDnsServersStep(false, string.Empty), new SetDnsServersStep(true, "::1"),
             new SetDnsSuffixStep(string.Empty), new SetDnsSuffixStep("a"),

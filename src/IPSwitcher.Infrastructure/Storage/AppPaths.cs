@@ -12,6 +12,8 @@ public sealed class AppPaths(string root)
 
     public string PendingChange => Path.Combine(Root, "pending.json");
 
+    public string ManagedRoutes => Path.Combine(Root, "managed-routes.json");
+
     public string History => Path.Combine(Root, "history");
 
     public string Backups => Path.Combine(Root, "backups");

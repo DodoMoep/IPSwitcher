@@ -41,4 +41,6 @@ public interface IUserInterface
     Task ReportAsync(OperationResult result, string successMessage);
 
     void OpenFolder(string path);
+
+    void CopyText(string text);
 }

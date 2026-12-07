@@ -138,6 +138,9 @@ public sealed class HelperTests : IAsyncLifetime
         new InterfaceTarget { Ipv4Mode = Ipv4Mode.Dhcp, AddedAddresses = [new("192.168.1.10", 24)] },
         new InterfaceTarget { StaticRoutes = [new("0.0.0.0/0", "192.168.1.1", 1)] },
         new InterfaceTarget { StaticRoutes = [new("10.0.0.1/8", "192.168.1.1", 1)] },
+        new InterfaceTarget { Routes = [new("10.0.0.0/8", "calc.exe", 1)] },
+        new InterfaceTarget { Routes = [new("10.0.0.0/8", "fe80::1", 1)] },
+        new InterfaceTarget { RemovedRoutes = [new("0.0.0.0/0", "192.168.1.1", 1)] },
     ];
 
     [Theory]

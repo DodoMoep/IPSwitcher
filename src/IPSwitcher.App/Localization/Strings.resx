@@ -1047,4 +1047,310 @@
   <data name="ChangeReason_LeaseRenewed" xml:space="preserve">
     <value>DHCP lease renewed</value>
   </data>
+  <data name="Nav_Tools" xml:space="preserve">
+    <value>Network tools</value>
+  </data>
+  <data name="Tools_Ping" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+  <data name="Tools_Dns" xml:space="preserve">
+    <value>DNS lookup</value>
+  </data>
+  <data name="Tools_Port" xml:space="preserve">
+    <value>Port test</value>
+  </data>
+  <data name="Tools_Traceroute" xml:space="preserve">
+    <value>Traceroute</value>
+  </data>
+  <data name="Tools_Subnet" xml:space="preserve">
+    <value>Subnet calculator</value>
+  </data>
+  <data name="Tools_Routes" xml:space="preserve">
+    <value>Routing table</value>
+  </data>
+  <data name="Tools_Neighbors" xml:space="preserve">
+    <value>ARP / neighbors</value>
+  </data>
+  <data name="Tools_Host" xml:space="preserve">
+    <value>Host name or IP address</value>
+  </data>
+  <data name="Tools_Family" xml:space="preserve">
+    <value>Protocol</value>
+  </data>
+  <data name="Tools_Source" xml:space="preserve">
+    <value>Source address (IPv4)</value>
+  </data>
+  <data name="Tools_AutomaticSource" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Tools_Continuous" xml:space="preserve">
+    <value>Continuous</value>
+  </data>
+  <data name="Tools_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Tools_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Tools_Test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Tools_Lookup" xml:space="preserve">
+    <value>Look up</value>
+  </data>
+  <data name="Tools_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Tools_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Tools_ShowIpv6" xml:space="preserve">
+    <value>Show IPv6</value>
+  </data>
+  <data name="Tools_NotResolved" xml:space="preserve">
+    <value>"{0}" could not be resolved.</value>
+  </data>
+  <data name="Tools_Stopped" xml:space="preserve">
+    <value>Stopped.</value>
+  </data>
+  <data name="Tools_Connecting" xml:space="preserve">
+    <value>Waiting for an answer …</value>
+  </data>
+  <data name="Tools_PingSummary" xml:space="preserve">
+    <value>Sent: {0} · Received: {1} · Loss: {2:0.#} %</value>
+  </data>
+  <data name="Tools_PingTimes" xml:space="preserve">
+    <value>Minimum {0} ms · Maximum {1} ms · Average {2:0.#} ms</value>
+  </data>
+  <data name="Tools_PortNumber" xml:space="preserve">
+    <value>TCP port</value>
+  </data>
+  <data name="Tools_InvalidPort" xml:space="preserve">
+    <value>Enter a port from 1 to 65535.</value>
+  </data>
+  <data name="Tools_Timeout" xml:space="preserve">
+    <value>Timeout</value>
+  </data>
+  <data name="Tools_ResolveNames" xml:space="preserve">
+    <value>Resolve names</value>
+  </data>
+  <data name="Tools_Tracing" xml:space="preserve">
+    <value>Tracing the route to {0} …</value>
+  </data>
+  <data name="Tools_Reached" xml:space="preserve">
+    <value>{0} reached after {1} hops.</value>
+  </data>
+  <data name="Tools_NotReached" xml:space="preserve">
+    <value>{0} was not reached after {1} hops.</value>
+  </data>
+  <data name="Tools_Hop" xml:space="preserve">
+    <value>Hop</value>
+  </data>
+  <data name="Tools_Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Tools_Times" xml:space="preserve">
+    <value>Response times</value>
+  </data>
+  <data name="Tools_NameOrAddress" xml:space="preserve">
+    <value>Name, or address for reverse lookup</value>
+  </data>
+  <data name="Tools_Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Tools_Data" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Tools_InvalidName" xml:space="preserve">
+    <value>This is not a valid name.</value>
+  </data>
+  <data name="Tools_NoRecords" xml:space="preserve">
+    <value>No records of this type</value>
+  </data>
+  <data name="Tools_DnsSummary" xml:space="preserve">
+    <value>{0} · Server {1} · {2} ms</value>
+  </data>
+  <data name="Tools_DnsTimeout" xml:space="preserve">
+    <value>The DNS server {0} did not answer.</value>
+  </data>
+  <data name="Tools_DnsFailed" xml:space="preserve">
+    <value>The query to {0} failed: {1}</value>
+  </data>
+  <data name="Tools_FlushCache" xml:space="preserve">
+    <value>Flush DNS cache</value>
+  </data>
+  <data name="Tools_CacheFlushed" xml:space="preserve">
+    <value>The DNS cache was flushed.</value>
+  </data>
+  <data name="Tools_Persistent" xml:space="preserve">
+    <value>Persistent</value>
+  </data>
+  <data name="Tools_InvalidPrefix" xml:space="preserve">
+    <value>Enter a prefix from 0 to 32 or a subnet mask.</value>
+  </data>
+  <data name="Tools_CopyConfiguration" xml:space="preserve">
+    <value>Copy configuration</value>
+  </data>
+  <data name="Tools_Copied" xml:space="preserve">
+    <value>The network configuration was copied to the clipboard.</value>
+  </data>
+  <data name="Subnet_Network" xml:space="preserve">
+    <value>Network address</value>
+  </data>
+  <data name="Subnet_Broadcast" xml:space="preserve">
+    <value>Broadcast address</value>
+  </data>
+  <data name="Subnet_NoBroadcast" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Subnet_Mask" xml:space="preserve">
+    <value>Subnet mask</value>
+  </data>
+  <data name="Subnet_Wildcard" xml:space="preserve">
+    <value>Wildcard mask</value>
+  </data>
+  <data name="Subnet_Prefix" xml:space="preserve">
+    <value>CIDR prefix</value>
+  </data>
+  <data name="Subnet_FirstHost" xml:space="preserve">
+    <value>First usable host</value>
+  </data>
+  <data name="Subnet_LastHost" xml:space="preserve">
+    <value>Last usable host</value>
+  </data>
+  <data name="Subnet_Usable" xml:space="preserve">
+    <value>Usable hosts</value>
+  </data>
+  <data name="Subnet_Total" xml:space="preserve">
+    <value>Total addresses</value>
+  </data>
+  <data name="AddressPreference_Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="AddressPreference_Ipv4" xml:space="preserve">
+    <value>IPv4</value>
+  </data>
+  <data name="AddressPreference_Ipv6" xml:space="preserve">
+    <value>IPv6</value>
+  </data>
+  <data name="PingStatus_Success" xml:space="preserve">
+    <value>Reply from {0}: {1} ms</value>
+  </data>
+  <data name="PingStatus_TimedOut" xml:space="preserve">
+    <value>No reply from {0}</value>
+  </data>
+  <data name="PingStatus_HopLimitReached" xml:space="preserve">
+    <value>Hop limit reached at {0}</value>
+  </data>
+  <data name="PingStatus_Unreachable" xml:space="preserve">
+    <value>{0} reports: destination unreachable</value>
+  </data>
+  <data name="PingStatus_Failed" xml:space="preserve">
+    <value>The packet to {0} could not be sent</value>
+  </data>
+  <data name="PortStatus_Open" xml:space="preserve">
+    <value>open ({0} ms)</value>
+  </data>
+  <data name="PortStatus_Refused" xml:space="preserve">
+    <value>closed, connection refused ({0} ms)</value>
+  </data>
+  <data name="PortStatus_TimedOut" xml:space="preserve">
+    <value>no answer, possibly filtered by a firewall ({0} ms)</value>
+  </data>
+  <data name="PortStatus_Unreachable" xml:space="preserve">
+    <value>host not reachable ({0} ms)</value>
+  </data>
+  <data name="DnsResponseCode_NoError" xml:space="preserve">
+    <value>Successful</value>
+  </data>
+  <data name="DnsResponseCode_FormatError" xml:space="preserve">
+    <value>The server did not understand the query</value>
+  </data>
+  <data name="DnsResponseCode_ServerFailure" xml:space="preserve">
+    <value>Server failure (SERVFAIL)</value>
+  </data>
+  <data name="DnsResponseCode_NameDoesNotExist" xml:space="preserve">
+    <value>The name does not exist (NXDOMAIN)</value>
+  </data>
+  <data name="DnsResponseCode_NotImplemented" xml:space="preserve">
+    <value>The server does not support this query</value>
+  </data>
+  <data name="DnsResponseCode_Refused" xml:space="preserve">
+    <value>The server refused the query (REFUSED)</value>
+  </data>
+  <data name="DnsResponseCode_Other" xml:space="preserve">
+    <value>The server reported an error</value>
+  </data>
+  <data name="NeighborState_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="NeighborState_Unreachable" xml:space="preserve">
+    <value>Unreachable</value>
+  </data>
+  <data name="NeighborState_Incomplete" xml:space="preserve">
+    <value>Incomplete</value>
+  </data>
+  <data name="NeighborState_Probe" xml:space="preserve">
+    <value>Being checked</value>
+  </data>
+  <data name="NeighborState_Delay" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="NeighborState_Stale" xml:space="preserve">
+    <value>Stale</value>
+  </data>
+  <data name="NeighborState_Reachable" xml:space="preserve">
+    <value>Reachable</value>
+  </data>
+  <data name="NeighborState_Permanent" xml:space="preserve">
+    <value>Permanent</value>
+  </data>
+  <data name="Profile_Routes" xml:space="preserve">
+    <value>Routes: {0}</value>
+  </data>
+  <data name="Editor_Routing" xml:space="preserve">
+    <value>Static routes</value>
+  </data>
+  <data name="Editor_AddRoute" xml:space="preserve">
+    <value>Add route</value>
+  </data>
+  <data name="Editor_RouteDestination" xml:space="preserve">
+    <value>Destination network</value>
+  </data>
+  <data name="Editor_RouteNextHop" xml:space="preserve">
+    <value>Gateway (next hop)</value>
+  </data>
+  <data name="Editor_RoutePersistent" xml:space="preserve">
+    <value>Keep after restarting Windows</value>
+  </data>
+  <data name="Editor_RoutingNote" xml:space="preserve">
+    <value>When another profile is applied, IPSwitcher removes only routes it created itself.</value>
+  </data>
+  <data name="Step_RemoveRoute" xml:space="preserve">
+    <value>Remove route {0} via {1}</value>
+  </data>
+  <data name="Step_AddRoute" xml:space="preserve">
+    <value>Add route {0} via {1}</value>
+  </data>
+  <data name="Step_AddTemporaryRoute" xml:space="preserve">
+    <value>Add route {0} via {1} until the next restart</value>
+  </data>
+  <data name="ValidationCode_InvalidRouteDestination" xml:space="preserve">
+    <value>Enter a valid destination network, for example 10.20.0.0 with prefix 16.</value>
+  </data>
+  <data name="ValidationCode_RouteIsDefaultRoute" xml:space="preserve">
+    <value>Enter a default route as the gateway instead.</value>
+  </data>
+  <data name="ValidationCode_RouteHasHostBits" xml:space="preserve">
+    <value>This is not a network address. Check the address and the prefix.</value>
+  </data>
+  <data name="ValidationCode_InvalidRouteNextHop" xml:space="preserve">
+    <value>Enter a valid gateway of the same protocol as the destination.</value>
+  </data>
+  <data name="ValidationCode_DuplicateRoute" xml:space="preserve">
+    <value>This route is listed more than once.</value>
+  </data>
+  <data name="ValidationCode_RouteNextHopOutsideSubnets" xml:space="preserve">
+    <value>The gateway is outside the configured subnets.</value>
+  </data>
 </root>

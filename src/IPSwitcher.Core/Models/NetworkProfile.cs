@@ -135,4 +135,6 @@ public sealed record NetworkProfile
     public Ipv6Settings Ipv6 { get; init; } = new();
 
     public DnsSettings Dns { get; init; } = new();
+
+    public IReadOnlyList<StaticRoute> Routes { get; init; } = [];
 }

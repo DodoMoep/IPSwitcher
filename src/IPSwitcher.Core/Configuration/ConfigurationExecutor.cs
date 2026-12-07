@@ -45,7 +45,7 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
 
             // From here on the target is complete, so it stays the same however often the plan is repeated.
             target = target.Resolve(before);
-            if (target.Ipv6Mode != Ipv6Mode.Unchanged && before.Ipv6 is null)
+            if (target.NeedsIpv6 && before.Ipv6 is null)
             {
                 return OperationResult.NothingChanged(OperationErrorCode.Ipv6Unavailable);
             }
@@ -69,12 +69,12 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
         {
             log.Add($"Failed: {exception.Message}");
             var error = exception is VerificationException ? OperationErrorCode.VerificationFailed : OperationErrorCode.ChangeFailed;
-            var restored = await RestoreAsync(interfaceGuid, before, OperationStatus.FailedRolledBack, log).ConfigureAwait(false);
+            var restored = await RestoreAsync(interfaceGuid, before, target, OperationStatus.FailedRolledBack, log).ConfigureAwait(false);
             return restored with { Error = error, ErrorDetail = exception.Message };
         }
 
         // Routes the user had before must survive as well as those contained in a restored backup.
-        var routes = target.StaticRoutes.Union(before.StaticRoutes).ToList();
+        var routes = target.StaticRoutes.Union(before.StaticRoutes).Except(target.RemovedRoutes).ToList();
         var warnings = await RestoreRoutesAsync(interfaceGuid, routes, log).ConfigureAwait(false);
         await RequestLeaseAsync(interfaceGuid, target, log).ConfigureAwait(false);
         warnings.AddRange(await CheckEffectAsync(interfaceGuid, target).ConfigureAwait(false));
@@ -89,18 +89,25 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
 
     /// <summary>Undoes a successful change that was not confirmed.</summary>
     /// <param name="status">Reported if the previous state could be restored.</param>
-    public Task<OperationResult> RevertAsync(Guid interfaceGuid, InterfaceSnapshot before, OperationStatus status, OperationResult applied) =>
-        RestoreAsync(interfaceGuid, before, status, [.. applied.Log]);
+    public Task<OperationResult> RevertAsync(
+        Guid interfaceGuid, InterfaceSnapshot before, InterfaceTarget target, OperationStatus status, OperationResult applied) =>
+        RestoreAsync(interfaceGuid, before, target, status, [.. applied.Log]);
 
-    private async Task<OperationResult> RestoreAsync(Guid interfaceGuid, InterfaceSnapshot before, OperationStatus status, List<string> log)
+    /// <param name="undone">The target being undone; tells which routes were added or removed for it.</param>
+    private async Task<OperationResult> RestoreAsync(
+        Guid interfaceGuid, InterfaceSnapshot before, InterfaceTarget undone, OperationStatus status, List<string> log)
     {
+        var previousRoutes = before.StaticRoutes.Concat(before.TemporaryRoutes.Where(undone.RemovedRoutes.Contains)).ToList();
         var warnings = new List<OperationWarning>();
         try
         {
             log.Add("Rolling back");
-            var previous = InterfaceTarget.FromSnapshot(before);
+            var previous = InterfaceTarget.FromSnapshot(before) with
+            {
+                RemovedRoutes = undone.GetCreatedRoutes(before),
+            };
             await ConvergeAsync(interfaceGuid, previous, log).ConfigureAwait(false);
-            warnings = await RestoreRoutesAsync(interfaceGuid, before.StaticRoutes, log).ConfigureAwait(false);
+            warnings = await RestoreRoutesAsync(interfaceGuid, previousRoutes, log).ConfigureAwait(false);
             await RequestLeaseAsync(interfaceGuid, previous, log).ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -179,24 +186,23 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
             return warnings;
         }
 
-        IReadOnlyList<StaticRoute> existing;
+        InterfaceSnapshot? current;
         try
         {
-            var adapter = await reader.GetAdapterAsync(interfaceGuid).ConfigureAwait(false);
-            existing = adapter?.Configuration?.StaticRoutes ?? [];
+            current = (await reader.GetAdapterAsync(interfaceGuid).ConfigureAwait(false))?.Configuration;
         }
         catch (Exception exception)
         {
             log.Add($"Routes could not be checked: {exception.Message}");
-            existing = [];
+            current = null;
         }
 
-        foreach (var route in wanted.Except(existing))
+        foreach (var route in wanted.Where(r => current?.HasRoute(r) != true))
         {
             try
             {
                 log.Add($"Restore {route}");
-                await writer.AddRouteAsync(interfaceGuid, route).ConfigureAwait(false);
+                await writer.ExecuteAsync(interfaceGuid, new AddRouteStep(route)).ConfigureAwait(false);
             }
             catch (Exception exception)
             {

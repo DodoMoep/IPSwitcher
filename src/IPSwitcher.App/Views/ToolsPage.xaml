@@ -1,0 +1,260 @@
+<Page
+  x:Class="IPSwitcher.App.Views.ToolsPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization"
+  ScrollViewer.CanContentScroll="False">
+  <Page.Resources>
+    <Style x:Key="Field" TargetType="StackPanel">
+      <Setter Property="Margin" Value="0,0,10,10" />
+    </Style>
+    <Style x:Key="Label" BasedOn="{StaticResource Body}" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style x:Key="Fixed" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Table" BasedOn="{StaticResource {x:Type DataGrid}}" TargetType="DataGrid">
+      <Setter Property="AutoGenerateColumns" Value="False" />
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="HeadersVisibility" Value="Column" />
+      <Setter Property="CanUserReorderColumns" Value="False" />
+      <Setter Property="ClipboardCopyMode" Value="IncludeHeader" />
+      <Setter Property="GridLinesVisibility" Value="Horizontal" />
+    </Style>
+    <!-- The default style hardly shows which tab is selected. -->
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Line" Margin="0,0,20,0" Padding="2,8" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3">
+              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Setter TargetName="Line" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="TabPanel" TargetType="DockPanel">
+      <Setter Property="Margin" Value="4,16,4,4" />
+    </Style>
+  </Page.Resources>
+  <DockPanel Margin="24,16">
+    <DockPanel DockPanel.Dock="Top">
+      <ui:Button
+        VerticalAlignment="Top"
+        Command="{Binding CopyConfigurationCommand}"
+        Content="{l:Loc Tools_CopyConfiguration}"
+        DockPanel.Dock="Right"
+        Icon="{ui:SymbolIcon Copy24}" />
+      <TextBlock Style="{StaticResource PageTitle}" Text="{l:Loc Nav_Tools}" />
+    </DockPanel>
+    <TabControl x:Name="Tabs">
+      <TabItem Header="{l:Loc Tools_Ping}">
+        <DockPanel DataContext="{Binding Ping}" Style="{StaticResource TabPanel}">
+          <WrapPanel DockPanel.Dock="Top">
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_Host}" />
+              <ui:TextBox Width="240" AutomationProperties.Name="{l:Loc Tools_Host}" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}">
+                <ui:TextBox.InputBindings>
+                  <KeyBinding Key="Return" Command="{Binding StartCommand}" />
+                </ui:TextBox.InputBindings>
+              </ui:TextBox>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_Family}" />
+              <ComboBox Width="130" AutomationProperties.Name="{l:Loc Tools_Family}" DisplayMemberPath="Text" ItemsSource="{Binding Preferences}" SelectedValue="{Binding Preference}" SelectedValuePath="Value" />
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_Source}" />
+              <ComboBox Width="230" AutomationProperties.Name="{l:Loc Tools_Source}" DisplayMemberPath="Text" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" />
+            </StackPanel>
+            <CheckBox Margin="0,20,10,0" Content="{l:Loc Tools_Continuous}" IsChecked="{Binding IsContinuous}" />
+            <ui:Button Margin="0,24,8,10" VerticalAlignment="Top" Appearance="Primary" Command="{Binding StartCommand}" Content="{l:Loc Tools_Start}" />
+            <ui:Button Margin="0,24,0,10" VerticalAlignment="Top" Command="{Binding StartCancelCommand}" Content="{l:Loc Tools_Stop}" />
+          </WrapPanel>
+          <TextBlock Margin="0,4,0,10" DockPanel.Dock="Top" Style="{StaticResource Body}" Text="{Binding Summary}" />
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Lines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Style="{StaticResource Fixed}" Text="{Binding Mode=OneWay}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem Header="{l:Loc Tools_Dns}">
+        <DockPanel DataContext="{Binding Dns}" Style="{StaticResource TabPanel}">
+          <WrapPanel DockPanel.Dock="Top">
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_NameOrAddress}" />
+              <ui:TextBox Width="240" AutomationProperties.Name="{l:Loc Tools_NameOrAddress}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
+                <ui:TextBox.InputBindings>
+                  <KeyBinding Key="Return" Command="{Binding StartCommand}" />
+                </ui:TextBox.InputBindings>
+              </ui:TextBox>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_Type}" />
+              <ComboBox Width="110" AutomationProperties.Name="{l:Loc Tools_Type}" IsEnabled="{Binding ChoosesType}" ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" />
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Editor_DnsServer}" />
+              <ComboBox Width="250" AutomationProperties.Name="{l:Loc Editor_DnsServer}" IsEditable="True" ItemsSource="{Binding Servers}" Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource Issue}" Text="{Binding ServerError}" />
+            </StackPanel>
+            <ui:Button Margin="0,24,8,10" VerticalAlignment="Top" Appearance="Primary" Command="{Binding StartCommand}" Content="{l:Loc Tools_Lookup}" />
+            <ui:Button Margin="0,24,8,10" VerticalAlignment="Top" Command="{Binding StartCancelCommand}" Content="{l:Loc Tools_Stop}" />
+            <ui:Button Margin="0,24,0,10" VerticalAlignment="Top" Command="{Binding FlushCacheCommand}" Content="{l:Loc Tools_FlushCache}" />
+          </WrapPanel>
+          <TextBlock Margin="0,4,0,10" DockPanel.Dock="Top" Style="{StaticResource Body}" Text="{Binding Summary}" />
+          <DataGrid ItemsSource="{Binding Records}" Style="{StaticResource Table}" Visibility="{Binding Records, Converter={StaticResource VisibleIf}}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Width="2*" Binding="{Binding Name}" Header="{l:Loc Editor_Name}" />
+              <DataGridTextColumn Width="80" Binding="{Binding Type}" Header="{l:Loc Tools_Type}" />
+              <DataGridTextColumn Width="100" Binding="{Binding TimeToLive}" Header="TTL" />
+              <DataGridTextColumn Width="4*" Binding="{Binding Data}" Header="{l:Loc Tools_Data}" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem Header="{l:Loc Tools_Port}">
+        <DockPanel DataContext="{Binding Port}" LastChildFill="False" Style="{StaticResource TabPanel}">
+          <WrapPanel DockPanel.Dock="Top">
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_Host}" />
+              <ui:TextBox Width="240" AutomationProperties.Name="{l:Loc Tools_Host}" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}">
+                <ui:TextBox.InputBindings>
+                  <KeyBinding Key="Return" Command="{Binding StartCommand}" />
+                </ui:TextBox.InputBindings>
+              </ui:TextBox>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_PortNumber}" />
+              <ui:TextBox Width="110" AutomationProperties.Name="{l:Loc Tools_PortNumber}" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}">
+                <ui:TextBox.InputBindings>
+                  <KeyBinding Key="Return" Command="{Binding StartCommand}" />
+                </ui:TextBox.InputBindings>
+              </ui:TextBox>
+              <TextBlock MaxWidth="110" Style="{StaticResource Issue}" Text="{Binding PortError, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_Family}" />
+              <ComboBox Width="130" AutomationProperties.Name="{l:Loc Tools_Family}" DisplayMemberPath="Text" ItemsSource="{Binding Preferences}" SelectedValue="{Binding Preference}" SelectedValuePath="Value" />
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_Timeout}" />
+              <ComboBox Width="140" AutomationProperties.Name="{l:Loc Tools_Timeout}" DisplayMemberPath="Text" ItemsSource="{Binding Timeouts}" SelectedValue="{Binding Timeout}" SelectedValuePath="Value" />
+            </StackPanel>
+            <ui:Button Margin="0,24,8,10" VerticalAlignment="Top" Appearance="Primary" Command="{Binding StartCommand}" Content="{l:Loc Tools_Test}" />
+            <ui:Button Margin="0,24,0,10" VerticalAlignment="Top" Command="{Binding StartCancelCommand}" Content="{l:Loc Tools_Stop}" />
+          </WrapPanel>
+          <TextBlock Margin="0,8,0,0" DockPanel.Dock="Top" FontSize="16" Style="{StaticResource Body}" Text="{Binding Result}" />
+        </DockPanel>
+      </TabItem>
+
+      <TabItem Header="{l:Loc Tools_Traceroute}">
+        <DockPanel DataContext="{Binding Traceroute}" Style="{StaticResource TabPanel}">
+          <WrapPanel DockPanel.Dock="Top">
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_Host}" />
+              <ui:TextBox Width="240" AutomationProperties.Name="{l:Loc Tools_Host}" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}">
+                <ui:TextBox.InputBindings>
+                  <KeyBinding Key="Return" Command="{Binding StartCommand}" />
+                </ui:TextBox.InputBindings>
+              </ui:TextBox>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Tools_Family}" />
+              <ComboBox Width="130" AutomationProperties.Name="{l:Loc Tools_Family}" DisplayMemberPath="Text" ItemsSource="{Binding Preferences}" SelectedValue="{Binding Preference}" SelectedValuePath="Value" />
+            </StackPanel>
+            <CheckBox Margin="0,20,10,0" Content="{l:Loc Tools_ResolveNames}" IsChecked="{Binding ResolveNames}" />
+            <ui:Button Margin="0,24,8,10" VerticalAlignment="Top" Appearance="Primary" Command="{Binding StartCommand}" Content="{l:Loc Tools_Start}" />
+            <ui:Button Margin="0,24,0,10" VerticalAlignment="Top" Command="{Binding StartCancelCommand}" Content="{l:Loc Tools_Stop}" />
+          </WrapPanel>
+          <TextBlock Margin="0,4,0,10" DockPanel.Dock="Top" Style="{StaticResource Body}" Text="{Binding Summary}" />
+          <DataGrid ItemsSource="{Binding Hops}" Style="{StaticResource Table}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Width="60" Binding="{Binding Number, Mode=OneWay}" Header="{l:Loc Tools_Hop}" />
+              <DataGridTextColumn Width="2*" Binding="{Binding Address, Mode=OneWay}" Header="{l:Loc Tools_Address}" />
+              <DataGridTextColumn Width="3*" Binding="{Binding Name}" Header="{l:Loc Editor_Name}" />
+              <DataGridTextColumn Width="2*" Binding="{Binding Times, Mode=OneWay}" Header="{l:Loc Tools_Times}" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem Header="{l:Loc Tools_Subnet}">
+        <DockPanel DataContext="{Binding Subnet}" LastChildFill="False" Style="{StaticResource TabPanel}">
+          <WrapPanel DockPanel.Dock="Top">
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Editor_Address}" />
+              <ui:TextBox Width="240" AutomationProperties.Name="{l:Loc Editor_Address}" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Loc Editor_Prefix}" />
+              <ui:TextBox Width="180" AutomationProperties.Name="{l:Loc Editor_Prefix}" Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+          </WrapPanel>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Issue}" Text="{Binding Error}" />
+          <ui:Card DockPanel.Dock="Top" Visibility="{Binding Rows, Converter={StaticResource VisibleIf}}">
+            <ItemsControl Focusable="False" ItemTemplate="{StaticResource DetailRow}" ItemsSource="{Binding Rows}" />
+          </ui:Card>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem x:Name="RoutesTab" Header="{l:Loc Tools_Routes}">
+        <DockPanel DataContext="{Binding Routes}" Style="{StaticResource TabPanel}">
+          <WrapPanel Margin="0,0,0,8" DockPanel.Dock="Top">
+            <ui:TextBox Width="260" Margin="0,0,10,0" AutomationProperties.Name="{l:Loc Tools_Search}" Icon="{ui:SymbolIcon Search24}" PlaceholderText="{l:Loc Tools_Search}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+            <CheckBox Margin="0,0,10,0" Content="{l:Loc Tools_ShowIpv6}" IsChecked="{Binding ShowIpv6}" />
+            <ui:Button Command="{Binding LoadCommand}" Content="{l:Loc Tools_Refresh}" Icon="{ui:SymbolIcon ArrowSync24}" />
+          </WrapPanel>
+          <DataGrid ItemsSource="{Binding Rows}" Style="{StaticResource Table}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Width="3*" Binding="{Binding Row.Destination}" Header="{l:Loc Editor_RouteDestination}" />
+              <DataGridTextColumn Width="3*" Binding="{Binding Row.NextHop}" Header="{l:Loc Editor_RouteNextHop}" />
+              <DataGridTextColumn Width="3*" Binding="{Binding Row.InterfaceName}" Header="{l:Loc Apply_Interface}" />
+              <DataGridTextColumn Width="90" Binding="{Binding Row.TotalMetric}" Header="{l:Loc Editor_MetricValue}" />
+              <DataGridTextColumn Width="100" Binding="{Binding PersistentText}" Header="{l:Loc Tools_Persistent}" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem x:Name="NeighborsTab" Header="{l:Loc Tools_Neighbors}">
+        <DockPanel DataContext="{Binding Neighbors}" Style="{StaticResource TabPanel}">
+          <WrapPanel Margin="0,0,0,8" DockPanel.Dock="Top">
+            <ui:TextBox Width="260" Margin="0,0,10,0" AutomationProperties.Name="{l:Loc Tools_Search}" Icon="{ui:SymbolIcon Search24}" PlaceholderText="{l:Loc Tools_Search}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+            <CheckBox Margin="0,0,10,0" Content="{l:Loc Tools_ShowIpv6}" IsChecked="{Binding ShowIpv6}" />
+            <ui:Button Command="{Binding LoadCommand}" Content="{l:Loc Tools_Refresh}" Icon="{ui:SymbolIcon ArrowSync24}" />
+          </WrapPanel>
+          <DataGrid ItemsSource="{Binding Rows}" Style="{StaticResource Table}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Width="3*" Binding="{Binding Row.Address}" Header="{l:Loc Tools_Address}" />
+              <DataGridTextColumn Width="2*" Binding="{Binding Row.MacAddress}" Header="{l:Loc Detail_Mac}" />
+              <DataGridTextColumn Width="3*" Binding="{Binding Row.InterfaceName}" Header="{l:Loc Apply_Interface}" />
+              <DataGridTextColumn Width="2*" Binding="{Binding StateText}" Header="{l:Loc Detail_Status}" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Page>

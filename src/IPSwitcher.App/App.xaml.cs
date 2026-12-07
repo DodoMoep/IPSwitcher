@@ -4,11 +4,14 @@ using System.Windows.Threading;
 using IPSwitcher.App.Localization;
 using IPSwitcher.App.Services;
 using IPSwitcher.App.ViewModels;
+using IPSwitcher.App.ViewModels.Tools;
 using IPSwitcher.App.Views;
 using IPSwitcher.Core.Abstractions;
 using IPSwitcher.Core.Configuration;
+using IPSwitcher.Core.Diagnostics;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Profiles;
+using IPSwitcher.Infrastructure.Diagnostics;
 using IPSwitcher.Infrastructure.Logging;
 using IPSwitcher.Infrastructure.Network;
 using IPSwitcher.Infrastructure.Privileged;
@@ -58,6 +61,8 @@ public partial class App : Application
             var corruptProfiles = await _services.GetRequiredService<ProfileService>().LoadAsync();
             var corruptCategories = await _services.GetRequiredService<CategoryService>().LoadAsync();
 
+            var corruptRoutes = await _services.GetRequiredService<ManagedRouteService>().LoadAsync();
+
             var window = _services.GetRequiredService<MainWindow>();
             MainWindow = window;
             _services.GetRequiredService<TrayIcon>();
@@ -74,7 +79,7 @@ public partial class App : Application
             _singleInstance.Activated += (_, _) => Dispatcher.BeginInvoke(window.BringToFront);
 
             var ui = _services.GetRequiredService<IUserInterface>();
-            foreach (var file in new[] { corruptSettings, corruptProfiles, corruptCategories }.OfType<string>())
+            foreach (var file in new[] { corruptSettings, corruptProfiles, corruptCategories, corruptRoutes }.OfType<string>())
             {
                 _logger.LogWarning("Unreadable data file was preserved as {File}", file);
                 await ui.ShowErrorAsync(Loc.Get("Error_Title"), Loc.Format("Error_CorruptFile", file));
@@ -137,6 +142,7 @@ public partial class App : Application
         services.AddSingleton<IDocumentStore<AppSettings>>(_ => new JsonDocumentStore<AppSettings>(paths.Settings, () => new AppSettings()));
         services.AddSingleton<IDocumentStore<List<ProfileCategory>>>(_ => new JsonDocumentStore<List<ProfileCategory>>(paths.Categories, () => []));
         services.AddSingleton<IDocumentStore<PendingChange>>(_ => new JsonDocumentStore<PendingChange>(paths.PendingChange, () => new PendingChange()));
+        services.AddSingleton<IDocumentStore<List<ManagedRoute>>>(_ => new JsonDocumentStore<List<ManagedRoute>>(paths.ManagedRoutes, () => []));
         services.AddSingleton(p => RecordStores.Backups(paths, p.GetRequiredService<ILogger<App>>()));
         services.AddSingleton(p => RecordStores.History(paths, p.GetRequiredService<ILogger<App>>()));
         services.AddSingleton<IPackageFile, PackageFile>();
@@ -152,6 +158,7 @@ public partial class App : Application
         services.AddSingleton<ProfileService>();
         services.AddSingleton<CategoryService>();
         services.AddSingleton<TransferService>();
+        services.AddSingleton<ManagedRouteService>();
         services.AddSingleton<ChangeService>();
         services.AddSingleton<ConflictAnalyzer>();
         services.AddSingleton<SettingsService>();
@@ -164,11 +171,18 @@ public partial class App : Application
         services.AddSingleton<ISnackbarService, SnackbarService>();
         services.AddSingleton<INavigationViewPageProvider, PageProvider>();
 
+        services.AddSingleton<IProbe, NetworkProbe>();
+        services.AddSingleton<IDnsClient, DnsClient>();
+        services.AddSingleton<INetworkTables, NetworkTables>();
+        services.AddSingleton<PingViewModel>().AddSingleton<TracerouteViewModel>().AddSingleton<PortTestViewModel>().AddSingleton<DnsLookupViewModel>();
+        services.AddSingleton<SubnetViewModel>().AddSingleton<RoutesViewModel>().AddSingleton<NeighborsViewModel>();
+
         services.AddSingleton<MainWindow>();
         services.AddSingleton<OverviewPage>().AddSingleton<OverviewViewModel>();
         services.AddSingleton<InterfacesPage>().AddSingleton<InterfacesViewModel>();
         services.AddSingleton<ProfilesPage>().AddSingleton<ProfilesViewModel>();
         services.AddSingleton<CategoriesPage>().AddSingleton<CategoriesViewModel>();
+        services.AddSingleton<ToolsPage>().AddSingleton<ToolsViewModel>();
         services.AddSingleton<HistoryPage>().AddSingleton<HistoryViewModel>();
         services.AddSingleton<SettingsPage>().AddSingleton<SettingsViewModel>();
         services.AddSingleton<AboutPage>().AddSingleton<AboutViewModel>();

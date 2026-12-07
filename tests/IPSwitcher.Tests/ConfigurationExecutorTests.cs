@@ -120,7 +120,7 @@ public class ConfigurationExecutorTests
     [Fact]
     public async Task A_route_that_cannot_be_restored_is_only_a_warning()
     {
-        _network.RouteFails = true;
+        _network.Fails = step => step is AddRouteStep;
         var result = await ApplyAsync(TestData.StaticTarget() with { StaticRoutes = [new("10.9.0.0/16", "192.168.1.2", 1)] });
 
         Assert.True(result.IsSuccess);

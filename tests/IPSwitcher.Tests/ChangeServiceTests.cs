@@ -14,11 +14,16 @@ public sealed class ChangeServiceTests : IDisposable
     private readonly MemoryRecords<HistoryEntry> _history = new();
     private readonly MemoryDocument<PendingChange> _pending = new(new PendingChange());
     private readonly ProfileService _profiles = new(new MemoryDocument<List<NetworkProfile>>([]), TimeProvider.System);
+    private readonly ManagedRouteService _routes = new(new MemoryDocument<List<ManagedRoute>>([]));
     private readonly ChangeService _service;
 
-    public ChangeServiceTests() => _service = new ChangeService(_client, _backups, _history, _pending, _profiles, TimeProvider.System);
+    public ChangeServiceTests() => _service = new ChangeService(_client, _backups, _history, _pending, _routes, _profiles, TimeProvider.System);
 
-    public void Dispose() => _profiles.Dispose();
+    public void Dispose()
+    {
+        _profiles.Dispose();
+        _routes.Dispose();
+    }
 
     [Fact]
     public async Task Records_before_after_and_result()
@@ -98,6 +103,16 @@ public sealed class ChangeServiceTests : IDisposable
         _client.Result = new OperationResult { Status = OperationStatus.Unknown };
         await _service.ApplyAsync(TestData.Adapter(), Change(), 30);
         Assert.Null(await _service.TakeUnresolvedAsync([TestData.Adapter()]));
+    }
+
+    /// <summary>The addresses are back to normal, but a route of the interrupted change is left over.</summary>
+    [Fact]
+    public async Task Recognizes_routes_left_over_from_an_unresolved_change()
+    {
+        var route = new StaticRoute("10.20.0.0/16", "192.168.1.254", 256);
+        _client.Result = new OperationResult { Status = OperationStatus.Unknown };
+        await _service.ApplyAsync(TestData.Adapter(), ChangeRequest.ForProfile(TestData.Profile() with { Routes = [route] }), 30);
+        Assert.NotNull(await _service.TakeUnresolvedAsync([TestData.Adapter(TestData.DhcpSnapshot() with { StaticRoutes = [route] })]));
     }
 
     private static ChangeRequest Change() => new(TestData.StaticTarget(), ChangeReason.ManualChange);

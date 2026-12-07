@@ -37,6 +37,7 @@
         <ui:NavigationViewItem Content="{l:Loc Nav_Interfaces}" Icon="{ui:SymbolIcon PlugConnected24}" TargetPageType="{x:Type views:InterfacesPage}" />
         <ui:NavigationViewItem Content="{l:Loc Nav_Profiles}" Icon="{ui:SymbolIcon DocumentBulletList24}" TargetPageType="{x:Type views:ProfilesPage}" />
         <ui:NavigationViewItem Content="{l:Loc Nav_Categories}" Icon="{ui:SymbolIcon Folder24}" TargetPageType="{x:Type views:CategoriesPage}" />
+        <ui:NavigationViewItem Content="{l:Loc Nav_Tools}" Icon="{ui:SymbolIcon Wrench24}" TargetPageType="{x:Type views:ToolsPage}" />
         <ui:NavigationViewItem Content="{l:Loc Nav_History}" Icon="{ui:SymbolIcon History24}" TargetPageType="{x:Type views:HistoryPage}" />
       </ui:NavigationView.MenuItems>
       <ui:NavigationView.FooterMenuItems>

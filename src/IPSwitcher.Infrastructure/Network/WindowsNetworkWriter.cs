@@ -58,16 +58,15 @@ public sealed class WindowsNetworkWriter : INetworkWriter
                 RemoveGateway(session, index, add.Gateway.NextHop);
                 AddRoute(session, index, add.Gateway.IsIpv6 ? Ipv6DefaultRoute : Ipv4DefaultRoute, add.Gateway.NextHop, add.Gateway.Metric);
                 break;
+            case RemoveRouteStep remove:
+                RemoveRoute(session, index, remove.Route);
+                break;
+            case AddRouteStep add:
+                AddRoute(session, index, add.Route.DestinationPrefix, add.Route.NextHop, add.Route.Metric, add.Route.Persistent);
+                break;
             default:
                 throw new NotSupportedException($"Unknown step {step.GetType().Name}.");
         }
-    });
-
-    public Task AddRouteAsync(Guid interfaceGuid, StaticRoute route) => Task.Run(() =>
-    {
-        using var session = CimSession.Create(null);
-        var index = FindAdapter(session, interfaceGuid).GetInterfaceIndex();
-        AddRoute(session, index, route.DestinationPrefix, route.NextHop, route.Metric);
     });
 
     public Task SetAdapterEnabledAsync(Guid interfaceGuid, bool enabled) => Task.Run(() =>
@@ -155,7 +154,7 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         }
     }
 
-    private static void AddRoute(CimSession session, uint index, string destination, string nextHop, int? metric)
+    private static void AddRoute(CimSession session, uint index, string destination, string nextHop, int? metric, bool persistent = true)
     {
         using var parameters = new CimMethodParametersCollection
         {
@@ -167,6 +166,12 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         if (metric is { } value)
         {
             parameters.Add(CimMethodParameter.Create("RouteMetric", (ushort)value, CimType.UInt16, CimFlags.In));
+        }
+
+        // Without a store Windows writes to both, the active and the persistent one.
+        if (!persistent)
+        {
+            parameters.Add(CimMethodParameter.Create("PolicyStore", "ActiveStore", CimType.String, CimFlags.In));
         }
 
         Check(session.InvokeMethod(CimAccess.Namespace, CimAccess.RouteClass, "Create", parameters));
@@ -182,6 +187,11 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         Delete(session, CimAccess.RouteClass, i => i.GetInterfaceIndex() == index
             && i.GetString("DestinationPrefix") is Ipv4DefaultRoute or Ipv6DefaultRoute
             && i.GetString("NextHop") == nextHop);
+
+    private static void RemoveRoute(CimSession session, uint index, StaticRoute route) =>
+        Delete(session, CimAccess.RouteClass, i => i.GetInterfaceIndex() == index
+            && i.GetString("DestinationPrefix") == route.DestinationPrefix
+            && i.GetString("NextHop") == route.NextHop);
 
     /// <summary>
     /// Deleting an active entry also removes its persistent counterpart. The second round catches entries that

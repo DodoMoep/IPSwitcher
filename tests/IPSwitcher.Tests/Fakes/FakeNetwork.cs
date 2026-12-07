@@ -18,7 +18,7 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
 
     public List<ConfigurationStep> Executed { get; } = [];
 
-    public List<StaticRoute> AddedRoutes { get; } = [];
+    public IEnumerable<StaticRoute> AddedRoutes => Executed.OfType<AddRouteStep>().Select(s => s.Route);
 
     /// <summary>Return true to let the step fail.</summary>
     public Func<ConfigurationStep, bool> Fails { get; set; } = _ => false;
@@ -28,8 +28,6 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
 
     /// <summary>Behavior of New-NetIPAddress on an interface with DHCP.</summary>
     public bool AddingDisablesDhcp { get; set; }
-
-    public bool RouteFails { get; set; }
 
     public bool HasDhcpServer { get; set; } = true;
 
@@ -82,18 +80,6 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
         return Task.CompletedTask;
     }
 
-    public Task AddRouteAsync(Guid interfaceGuid, StaticRoute route)
-    {
-        if (RouteFails)
-        {
-            throw new InvalidOperationException("Simulated route failure");
-        }
-
-        AddedRoutes.Add(route);
-        Configuration = Configuration with { StaticRoutes = [.. Configuration.StaticRoutes, route] };
-        return Task.CompletedTask;
-    }
-
     public Task SetAdapterEnabledAsync(Guid interfaceGuid, bool enabled)
     {
         Adapter = Adapter with { Status = enabled ? AdapterStatus.Connected : AdapterStatus.Disabled };
@@ -124,6 +110,25 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
             or AddGatewayStep { Gateway.IsIpv6: true } or RemoveGatewayStep { Gateway.IsIpv6: true })
         {
             Configuration = Configuration with { Ipv6 = ApplyIpv6(Configuration.Ipv6!, step) };
+            return;
+        }
+
+        if (step is AddRouteStep { Route: var added })
+        {
+            Assert.False(Configuration.HasRoute(added));
+            Configuration = added.Persistent
+                ? Configuration with { StaticRoutes = [.. Configuration.StaticRoutes, added] }
+                : Configuration with { TemporaryRoutes = [.. Configuration.TemporaryRoutes, added] };
+            return;
+        }
+
+        if (step is RemoveRouteStep { Route: var removed })
+        {
+            Configuration = Configuration with
+            {
+                StaticRoutes = [.. Configuration.StaticRoutes.Where(r => !r.HasSamePath(removed))],
+                TemporaryRoutes = [.. Configuration.TemporaryRoutes.Where(r => !r.HasSamePath(removed))],
+            };
             return;
         }
 

@@ -45,8 +45,22 @@ public sealed record InterfaceTarget
 
     public bool? RegisterAddresses { get; init; }
 
-    /// <summary>Routes to re-create if missing. Existing routes are never removed.</summary>
+    /// <summary>Routes of a backup to re-create if missing. If one cannot be created, that is only a warning.</summary>
     public IReadOnlyList<StaticRoute> StaticRoutes { get; init; } = [];
+
+    /// <summary>
+    /// Routes of a profile. They are part of the verified state. A route that already exists with the same destination
+    /// and next hop is left as it is, because it may belong to someone else.
+    /// </summary>
+    public IReadOnlyList<StaticRoute> Routes { get; init; } = [];
+
+    /// <summary>Exactly these routes are removed; no others ever are.</summary>
+    public IReadOnlyList<StaticRoute> RemovedRoutes { get; init; } = [];
+
+    /// <summary>True if IP addresses or routes are concerned, as opposed to only DNS or the metric.</summary>
+    public bool AffectsRouting => Ipv4Mode != Ipv4Mode.Unchanged || Ipv6Mode != Ipv6Mode.Unchanged || Routes.Count > 0;
+
+    public bool NeedsIpv6 => Ipv6Mode != Ipv6Mode.Unchanged || Routes.Any(r => r.IsIpv6);
 
     /// <summary>Automatic addresses and automatic DNS servers.</summary>
     public static InterfaceTarget Dhcp() => new()
@@ -76,7 +90,10 @@ public sealed record InterfaceTarget
         };
     }
 
-    public static InterfaceTarget FromProfile(NetworkProfile profile) => FromSettings(profile.Ipv4, profile.Dns, profile.Ipv6);
+    public static InterfaceTarget FromProfile(NetworkProfile profile) => FromSettings(profile.Ipv4, profile.Dns, profile.Ipv6) with
+    {
+        Routes = [.. profile.Routes.Select(Normalize)],
+    };
 
     public static InterfaceTarget AddAddressesOf(NetworkProfile profile) => new() { AddedAddresses = StaticAddressesOf(profile) };
 
@@ -156,6 +173,10 @@ public sealed record InterfaceTarget
         }
     }
 
+    /// <summary>The routes that do not exist yet or are replaced, as opposed to those that are left as they are.</summary>
+    public IReadOnlyList<StaticRoute> GetCreatedRoutes(InterfaceSnapshot before) =>
+        [.. Routes.Where(r => !before.HasRoute(r) || RemovedRoutes.Any(r.HasSamePath))];
+
     /// <summary>
     /// Validation as performed by the helper. It is more lenient than that of a profile, because every state
     /// Windows accepted must remain restorable: no address at all, several gateways, on-link gateways, high metrics.
@@ -214,6 +235,8 @@ public sealed record InterfaceTarget
         issues.AddRange(ValidateServers(DnsIpv6Servers ?? [], ipv6: true));
         issues.AddRange(ConfigurationRules.DnsSuffix(DnsSuffix));
         issues.AddRange(ConfigurationRules.Routes(StaticRoutes));
+        issues.AddRange(ConfigurationRules.Routes(Routes));
+        issues.AddRange(ConfigurationRules.Routes(RemovedRoutes));
         return issues;
     }
 
@@ -222,6 +245,12 @@ public sealed record InterfaceTarget
 
     /// <summary>Windows reports the canonical form; anything else would never compare equal. Invalid text is left to validation.</summary>
     private static string Normalize(string address) => AnyIpAddress.TryNormalize(address, out var normalized, out _) ? normalized : address;
+
+    private static StaticRoute Normalize(StaticRoute route) => route with
+    {
+        DestinationPrefix = route.DestinationPrefix.Split('/') is [var address, var prefix] ? $"{Normalize(address)}/{prefix}" : route.DestinationPrefix,
+        NextHop = Normalize(route.NextHop),
+    };
 
     private static List<string>? ServersOf(DnsSettings dns, bool ipv6)
     {

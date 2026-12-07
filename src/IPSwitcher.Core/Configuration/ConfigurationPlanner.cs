@@ -19,6 +19,8 @@ public static class ConfigurationPlanner
             PlanIpv6(ipv6, target, steps);
         }
 
+        // After the addresses, because a next hop usually has to be reachable.
+        PlanRoutes(current, target, steps);
         PlanMetric(current.Ipv4, target.InterfaceMetric, steps);
         PlanDns(current.Dns, target, steps);
         return steps;
@@ -69,6 +71,15 @@ public static class ConfigurationPlanner
 
     private static bool Matches(GatewayEntry existing, GatewayEntry wanted) =>
         existing.NextHop == wanted.NextHop && (wanted.Metric is null || wanted.Metric == existing.Metric);
+
+    private static void PlanRoutes(InterfaceSnapshot current, InterfaceTarget target, List<ConfigurationStep> steps)
+    {
+        var removed = current.StaticRoutes.Concat(current.TemporaryRoutes).Where(target.RemovedRoutes.Contains).ToList();
+        steps.AddRange(removed.Select(r => new RemoveRouteStep(r)));
+        steps.AddRange(target.Routes
+            .Where(r => !current.HasRoute(r) || removed.Any(r.HasSamePath))
+            .Select(r => new AddRouteStep(r)));
+    }
 
     private static void PlanMetric(Ipv4State current, MetricSetting target, List<ConfigurationStep> steps)
     {

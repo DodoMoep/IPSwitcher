@@ -160,6 +160,42 @@ internal static class ConfigurationRules
         }
     }
 
+    /// <summary>Stricter than <see cref="Routes"/>, with a precise code for each mistake a user can make.</summary>
+    /// <param name="addresses">IPv4 addresses the interface will have, or empty if unknown.</param>
+    public static IEnumerable<ValidationIssue> ProfileRoutes(IReadOnlyList<StaticRoute> routes, IReadOnlyList<AddressEntry> addresses, int maxMetric)
+    {
+        if (routes.Count > MaxEntries)
+        {
+            yield return new(ValidationCode.TooManyEntries, ValidationField.Routes);
+            yield break;
+        }
+
+        for (var i = 0; i < routes.Count; i++)
+        {
+            var route = routes[i];
+            if (GetDestinationError(route.DestinationPrefix) is { } code)
+            {
+                yield return new(code, ValidationField.Routes, route.DestinationPrefix, i);
+            }
+            else if (!IsUsableNextHop(route))
+            {
+                yield return new(ValidationCode.InvalidRouteNextHop, ValidationField.Routes, route.NextHop, i);
+            }
+            else if (route.Metric < 0 || route.Metric > maxMetric)
+            {
+                yield return new(ValidationCode.InvalidMetric, ValidationField.Routes, route.DestinationPrefix, i);
+            }
+            else if (routes.Take(i).Any(route.HasSamePath))
+            {
+                yield return new(ValidationCode.DuplicateRoute, ValidationField.Routes, route.DestinationPrefix, i);
+            }
+            else if (!route.IsIpv6 && addresses.Count > 0 && !IsReachable(route, addresses))
+            {
+                yield return new(ValidationCode.RouteNextHopOutsideSubnets, ValidationField.Routes, route.NextHop, i, ValidationSeverity.Warning);
+            }
+        }
+    }
+
     private static IEnumerable<ValidationCode> Address(AddressEntry entry, HashSet<uint> seen)
     {
         if (!Ipv4.TryParse(entry.Address, out var address))
@@ -257,17 +293,47 @@ internal static class ConfigurationRules
         && label[0] != '-' && label[^1] != '-'
         && label.All(c => char.IsLetterOrDigit(c) || c is '-' or '_');
 
-    private static bool IsValidRoute(StaticRoute route)
+    /// <summary>Accepts what Windows can contain, including on-link routes.</summary>
+    private static bool IsValidRoute(StaticRoute route) =>
+        GetDestinationError(route.DestinationPrefix) is null
+        && AnyIpAddress.TryNormalize(route.NextHop, out _, out var isIpv6) && isIpv6 == route.IsIpv6 && !route.NextHop.Contains('%')
+        && route.Metric is >= 0 and <= ushort.MaxValue;
+
+    private static ValidationCode? GetDestinationError(string destinationPrefix)
     {
-        var parts = route.DestinationPrefix.Split('/');
-        return parts.Length == 2
-            && Ipv4.TryParse(parts[0], out var destination)
-            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var prefix)
-            && prefix is > 0 and <= 32 // Default routes are handled as gateways.
-            && Ipv4.NetworkAddress(destination, prefix) == destination
-            && Ipv4.TryParse(route.NextHop, out _)
-            && route.Metric is >= 0 and <= ushort.MaxValue;
+        var parts = destinationPrefix.Split('/');
+        if (parts.Length != 2 || parts[0].Contains('%')
+            || !AnyIpAddress.TryNormalize(parts[0], out var normalized, out var isIpv6)
+            || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var prefix)
+            || prefix > (isIpv6 ? 128 : 32))
+        {
+            return ValidationCode.InvalidRouteDestination;
+        }
+
+        if (prefix == 0)
+        {
+            return ValidationCode.RouteIsDefaultRoute;
+        }
+
+        var bytes = IPAddress.Parse(normalized).GetAddressBytes();
+        for (var bit = prefix; bit < bytes.Length * 8; bit++)
+        {
+            if ((bytes[bit / 8] & (0x80 >> (bit % 8))) != 0)
+            {
+                return ValidationCode.RouteHasHostBits;
+            }
+        }
+
+        return null;
     }
+
+    private static bool IsUsableNextHop(StaticRoute route) => route.IsIpv6
+        ? TryParseIpv6(route.NextHop, out var ipv6) && IsAssignableIpv6(ipv6)
+        : Ipv4.TryParse(route.NextHop, out var ipv4) && Ipv4.IsAssignable(ipv4);
+
+    private static bool IsReachable(StaticRoute route, IReadOnlyList<AddressEntry> addresses) =>
+        Ipv4.TryParse(route.NextHop, out var nextHop)
+        && addresses.Any(a => a.PrefixLength is >= 1 and <= 32 && Ipv4.TryParse(a.Address, out var address) && Ipv4.Contains(address, a.PrefixLength, nextHop));
 
     /// <summary>Loopback is allowed: a local resolver is a common setup.</summary>
     private static bool IsUsableDnsServer(string address, bool isIpv6)

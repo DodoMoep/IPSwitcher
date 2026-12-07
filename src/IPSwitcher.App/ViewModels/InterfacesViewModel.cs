@@ -28,7 +28,7 @@ public sealed partial class InterfacesViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     [NotifyCanExecuteChangedFor(nameof(ApplyProfileCommand), nameof(EditCommand), nameof(EnableDhcpCommand), nameof(SaveAsProfileCommand))]
-    [NotifyCanExecuteChangedFor(nameof(RenewLeaseCommand), nameof(EnableCommand), nameof(DisableCommand), nameof(RenameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RenewLeaseCommand), nameof(EnableCommand), nameof(DisableCommand), nameof(RenameCommand), nameof(CopyCommand))]
     public partial AdapterItem? Selected { get; set; }
 
     public bool HasSelection => Selected is not null;
@@ -94,6 +94,9 @@ public sealed partial class InterfacesViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(IsConfigurable))]
     private Task SaveAsProfileAsync() => _actions.SaveAsProfileAsync(Selected!);
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void Copy() => _actions.CopyConfiguration(Selected!);
 
     [RelayCommand(CanExecute = nameof(CanRenew))]
     private Task RenewLeaseAsync() => _actions.RenewLeaseAsync(Selected!);

@@ -8,13 +8,13 @@ zwischen Kundennetzen wechseln oder Geräte mit statischen Adressen einrichten.
 
 Die Anwendung arbeitet vollständig lokal, ohne Konto, Cloud oder Telemetrie.
 
-> **Stand:** Die Phasen 1 und 2 sind implementiert und in Windows Sandbox geprüft, aber noch nicht freigegeben. Offen ist die
+> **Stand:** Die Phasen 1 bis 3 sind implementiert und in Windows Sandbox geprüft, aber noch nicht freigegeben. Offen ist die
 > Prüfung mit UAC-Abfrage und echter Netzwerkkarte, siehe [ROADMAP.md](ROADMAP.md).
 
 ## Funktionen
 
 - Alle Netzwerkinterfaces mit vollständiger Konfiguration, automatisch aktualisiert
-- Profile für IPv4, IPv6 und DNS, unabhängig vom Interface
+- Profile für IPv4, IPv6, DNS und statische Routen, unabhängig vom Interface
 - Zusätzliche Adressen hinzufügen und entfernen, auch neben aktivem DHCP
 - Kategorien, Favoriten, Farben und Symbole, Suche und Sortierung
 - Vorschau der Änderungen und Warnungen vor dem Anwenden
@@ -22,6 +22,7 @@ Die Anwendung arbeitet vollständig lokal, ohne Konto, Cloud oder Telemetrie.
 - Optionaler Countdown: Ohne Bestätigung wird die Änderung zurückgesetzt, auch wenn die App abstürzt
 - Verlauf aller Änderungen, frühere Konfigurationen wiederherstellen
 - Import und Export von Profilen, vollständige Sicherung der Anwendungsdaten
+- Netzwerktools: Ping, DNS-Lookup, Port-Test, Traceroute, Subnetzrechner, Routing- und ARP-Tabelle
 - Schnellzugriff über den Infobereich, optional Start mit Windows
 - Interface aktivieren, deaktivieren, umbenennen, DHCP-Lease erneuern
 - Deutsch und Englisch, helles und dunkles Design

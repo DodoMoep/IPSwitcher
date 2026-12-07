@@ -281,6 +281,64 @@
           </StackPanel>
         </ui:Card>
 
+        <ui:Card Margin="0,0,0,10">
+          <StackPanel>
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource SectionTitle}" Text="{l:Loc Editor_Routing}" />
+            <ItemsControl Focusable="False" ItemsSource="{Binding Routes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,0,0,12">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="3*" />
+                      <ColumnDefinition Width="2*" />
+                      <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                      <TextBlock Margin="0,0,0,4" Style="{StaticResource Body}" Text="{l:Loc Editor_RouteDestination}" />
+                      <ui:TextBox AutomationProperties.Name="{l:Loc Editor_RouteDestination}" PlaceholderText="10.20.0.0" Text="{Binding Destination, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                      <TextBlock Margin="0,0,0,4" Style="{StaticResource Body}" Text="{l:Loc Editor_Prefix}" />
+                      <ui:TextBox AutomationProperties.Name="{l:Loc Editor_Prefix}" PlaceholderText="16" Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <ui:Button
+                      Grid.Column="2"
+                      VerticalAlignment="Bottom"
+                      AutomationProperties.Name="{l:Loc Common_Remove}"
+                      Command="{Binding DataContext.RemoveRouteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                      CommandParameter="{Binding}"
+                      Icon="{ui:SymbolIcon Dismiss24}"
+                      ToolTip="{l:Loc Common_Remove}" />
+                    <StackPanel Grid.Row="1" Margin="0,6,8,0">
+                      <TextBlock Margin="0,0,0,4" Style="{StaticResource Body}" Text="{l:Loc Editor_RouteNextHop}" />
+                      <ui:TextBox AutomationProperties.Name="{l:Loc Editor_RouteNextHop}" PlaceholderText="192.168.1.254" Text="{Binding NextHop, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,6,8,0">
+                      <TextBlock Margin="0,0,0,4" Style="{StaticResource Body}" Text="{l:Loc Editor_MetricValue}" />
+                      <ui:TextBox AutomationProperties.Name="{l:Loc Editor_MetricValue}" PlaceholderText="256" Text="{Binding Metric, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <CheckBox Grid.Row="2" Grid.ColumnSpan="3" Margin="0,4,0,0" Content="{l:Loc Editor_RoutePersistent}" IsChecked="{Binding Persistent}" />
+                    <TextBlock Grid.Row="3" Grid.ColumnSpan="3" Style="{StaticResource Issue}" Text="{Binding Error}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Margin="0,0,0,6" Style="{StaticResource Issue}" Text="{Binding RoutesError}" />
+            <ui:Button Command="{Binding AddRouteCommand}" Content="{l:Loc Editor_AddRoute}" Icon="{ui:SymbolIcon Add24}" />
+            <TextBlock
+              Margin="0,10,0,0"
+              Style="{StaticResource Secondary}"
+              Text="{l:Loc Editor_RoutingNote}"
+              Visibility="{Binding IsProfile, Converter={StaticResource VisibleIf}}" />
+          </StackPanel>
+        </ui:Card>
+
         <ui:CardExpander Margin="0,0,0,10" Header="{l:Loc Editor_Advanced}">
           <StackPanel>
             <StackPanel Visibility="{Binding IsProfile, Converter={StaticResource VisibleIf}}">

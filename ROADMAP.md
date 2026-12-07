@@ -40,11 +40,16 @@ gelten auch für Version 1.1.
 
 ## Phase 3 – Netzwerkdiagnose (Version 1.2)
 
-- [ ] Ping, TCP-Port-Test, Subnetzrechner
-- [ ] DNS-Lookup mit wählbarem Server und Record-Typ, DNS-Cache leeren
-- [ ] Traceroute
-- [ ] Routing- und Neighbor-Tabelle
-- [ ] Statische Routen in Profilen
+- [x] Ping, TCP-Port-Test, Subnetzrechner
+- [x] DNS-Lookup mit wählbarem Server und Record-Typ, DNS-Cache leeren
+- [x] Traceroute
+- [x] Routing- und Neighbor-Tabelle, Konfiguration in die Zwischenablage kopieren
+- [x] Statische Routen in Profilen
+
+Geprüft am 07.12.2026: alle 17 Integrationstests in Windows Sandbox. Mit der echten App dort: Profil mit zwei Routen
+anwenden, zurücksetzen lassen, bestätigen und auf DHCP wechseln, während eine fremde Route bestehen bleibt. Die Werkzeuge
+liefen zusätzlich auf einem echten System ohne Administratorrechte. Nicht geprüft: persistente Routen über einen
+Windows-Neustart hinweg. Eine Quelladresse für Ping gibt es nur bei IPv4.
 
 ## Phase 4 – Veröffentlichung und Distribution
 

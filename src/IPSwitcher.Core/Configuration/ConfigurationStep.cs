@@ -15,6 +15,10 @@ public sealed record RemoveAddressStep(AddressEntry Address) : ConfigurationStep
 
 public sealed record AddAddressStep(AddressEntry Address) : ConfigurationStep;
 
+public sealed record RemoveRouteStep(StaticRoute Route) : ConfigurationStep;
+
+public sealed record AddRouteStep(StaticRoute Route) : ConfigurationStep;
+
 /// <param name="Metric">Null selects the automatic metric.</param>
 public sealed record SetInterfaceMetricStep(int? Metric) : ConfigurationStep;
 

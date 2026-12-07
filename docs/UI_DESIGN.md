@@ -51,7 +51,7 @@ Das Menü „⋯“ enthält: als Profil speichern, Lease erneuern, umbenennen, 
 
 ## Profileditor
 
-Eigenes Fenster mit Abschnitten Allgemein, IPv4, IPv6, DNS, Erweitert. Routing folgt in Phase 3.
+Eigenes Fenster mit Abschnitten Allgemein, IPv4, IPv6, DNS, Statische Routen, Erweitert.
 Fehler erscheinen sofort während der Eingabe. Speichern ist erst möglich, wenn keine Fehler mehr vorliegen;
 Warnungen blockieren nicht. Im Präfixfeld sind `24`, `/24` und `255.255.255.0` gültig.
 
@@ -77,6 +77,12 @@ Der Dialog zeigt die Änderungen vor dem UAC-Dialog und bleibt während der Ausf
 Enthält das Profil Adressen, lässt sich zwischen „Konfiguration ersetzen“, „Als zusätzliche Adressen hinzufügen“ und
 „Diese Adressen wieder entfernen“ wählen. Während des Countdowns hat kein Knopf die Vorauswahl, damit ein versehentlicher
 Tastendruck nichts bestätigt.
+
+## Netzwerktools
+
+Eine Seite mit Reitern: Ping, DNS-Lookup, Port-Test, Traceroute, Subnetzrechner, Routing-Tabelle, ARP / Nachbarn. Ein
+kontinuierlicher Ping läuft beim Wechsel der Seite weiter, damit sich ein Profilwechsel beobachten lässt. „Konfiguration
+kopieren“ legt alle verbundenen Interfaces als Text in die Zwischenablage.
 
 ## Infobereich
 

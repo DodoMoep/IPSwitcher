@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using IPSwitcher.App.ViewModels;
+using IPSwitcher.App.ViewModels.Tools;
 
 namespace IPSwitcher.App.Views;
 
@@ -36,6 +37,32 @@ public partial class CategoriesPage : Page
     {
         DataContext = viewModel;
         InitializeComponent();
+    }
+}
+
+public partial class ToolsPage : Page
+{
+    public ToolsPage(ToolsViewModel viewModel)
+    {
+        DataContext = viewModel;
+        InitializeComponent();
+        Tabs.SelectionChanged += (_, e) =>
+        {
+            // The event also bubbles up from lists inside the tabs.
+            if (e.OriginalSource != Tabs)
+            {
+                return;
+            }
+
+            if (Tabs.SelectedItem == RoutesTab)
+            {
+                viewModel.Routes.LoadCommand.Execute(null);
+            }
+            else if (Tabs.SelectedItem == NeighborsTab)
+            {
+                viewModel.Neighbors.LoadCommand.Execute(null);
+            }
+        };
     }
 }
 

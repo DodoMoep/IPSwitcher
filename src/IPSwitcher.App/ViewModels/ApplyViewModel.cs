@@ -16,6 +16,7 @@ public sealed partial class ApplyViewModel(
     ProfileService profiles,
     ChangeService changes,
     ConflictAnalyzer conflicts,
+    ManagedRouteService managedRoutes,
     SettingsService settings,
     IUserInterface ui) : ObservableObject, IDisposable
 {
@@ -184,8 +185,8 @@ public sealed partial class ApplyViewModel(
 
     private void UpdatePlan(ChangeRequest change, NetworkAdapterInfo adapter, InterfaceSnapshot configuration)
     {
-        var target = change.Target.Resolve(configuration);
-        if (target.Ipv6Mode != Ipv6Mode.Unchanged && configuration.Ipv6 is null)
+        var target = managedRoutes.Complete(adapter, change).Resolve(configuration);
+        if (target.NeedsIpv6 && configuration.Ipv6 is null)
         {
             Hint = Loc.Get("Apply_NoIpv6");
             return;
@@ -199,7 +200,7 @@ public sealed partial class ApplyViewModel(
         }
 
         Steps = [.. ConfigurationPlanner.Plan(configuration, target).Select(Describe.Step)
-            .Concat(target.StaticRoutes.Except(configuration.StaticRoutes).Select(r => Loc.Format("Step_Route", r.DestinationPrefix)))];
+            .Concat(target.StaticRoutes.Where(r => !configuration.HasRoute(r)).Select(r => Loc.Format("Step_Route", r.DestinationPrefix)))];
         CanApply = Steps.Count > 0;
         Hint = CanApply ? string.Empty : Loc.Get(change.Reason == ChangeReason.AddressesRemoved ? "Apply_NothingToRemove" : "Apply_NoChanges");
         var found = conflicts.Analyze(adapter, change.Target, monitor.Adapters);

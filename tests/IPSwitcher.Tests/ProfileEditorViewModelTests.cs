@@ -30,6 +30,7 @@ public class ProfileEditorViewModelTests
             Icon = ProfileIcon.Router,
             IsFavorite = true,
             Confirmation = ConfirmationMode.Always,
+            Routes = [new("10.20.0.0/16", "192.168.1.254", 5), new("2001:db8:1::/48", "fe80::1", 256) { Persistent = false }],
             Ipv6 = new Ipv6Settings { Mode = Ipv6Mode.Static, Addresses = [new("2001:db8::10", 64)], Gateway = "fe80::1" },
         };
         var editor = ProfileEditorViewModel.ForProfile(profile, isNew: false, [], [category]);
@@ -107,6 +108,27 @@ public class ProfileEditorViewModelTests
         var editor = ProfileEditorViewModel.ForProfile(TestData.Profile(), isNew: false, []);
         editor.Gateway = "10.0.0.1";
         Assert.NotEmpty(editor.GatewayError);
+        Assert.True(editor.CanAccept);
+    }
+
+    [Fact]
+    public void Edits_routes()
+    {
+        var editor = ProfileEditorViewModel.ForProfile(TestData.Profile(), isNew: false, []);
+        editor.AddRouteCommand.Execute(null);
+        var row = editor.Routes[0];
+        row.Destination = "10.20.0.0";
+        row.Prefix = "255.255.0.0";
+        Assert.NotEmpty(row.Error);
+        row.NextHop = "192.168.1.254";
+        Assert.Equal((string.Empty, true), (row.Error, editor.CanAccept));
+        Assert.Equal(new StaticRoute("10.20.0.0/16", "192.168.1.254", StaticRoute.DefaultMetric), Assert.Single(editor.ToProfile().Routes));
+
+        row.Destination = "10.30.0.0/15";
+        Assert.Equal(("10.30.0.0", "15"), (row.Destination, row.Prefix));
+        row.Metric = "abc";
+        Assert.False(editor.CanAccept);
+        editor.RemoveRouteCommand.Execute(row);
         Assert.True(editor.CanAccept);
     }
 

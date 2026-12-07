@@ -17,7 +17,20 @@ public sealed record GatewayEntry(string NextHop, int? Metric = null)
     public bool IsIpv6 => NextHop.Contains(':');
 }
 
-public sealed record StaticRoute(string DestinationPrefix, string NextHop, int Metric);
+/// <summary>An IPv4 or IPv6 route in canonical form, for example "10.20.0.0/16" via "192.168.1.254".</summary>
+public sealed record StaticRoute(string DestinationPrefix, string NextHop, int Metric)
+{
+    /// <summary>What Windows uses if no metric is given.</summary>
+    public const int DefaultMetric = 256;
+
+    /// <summary>False if the route disappears when Windows restarts.</summary>
+    public bool Persistent { get; init; } = true;
+
+    public bool IsIpv6 => DestinationPrefix.Contains(':');
+
+    /// <summary>Windows allows only one route per destination and next hop on an interface, whatever its metric.</summary>
+    public bool HasSamePath(StaticRoute other) => DestinationPrefix == other.DestinationPrefix && NextHop == other.NextHop;
+}
 
 public enum AddressOrigin
 {
@@ -94,6 +107,15 @@ public sealed record InterfaceSnapshot
 
     public required DnsState Dns { get; init; }
 
-    /// <summary>Persistent IPv4 routes of this interface except default routes.</summary>
+    /// <summary>Persistent routes of this interface except default routes.</summary>
     public IReadOnlyList<StaticRoute> StaticRoutes { get; init; } = [];
+
+    /// <summary>
+    /// Other routes that do not stem from the interface's own addresses. They may come from a user, but also from DHCP,
+    /// router advertisements or a VPN. Needed to recognize routes, never restored as a whole.
+    /// </summary>
+    public IReadOnlyList<StaticRoute> TemporaryRoutes { get; init; } = [];
+
+    /// <summary>Whether the interface has a route with this destination and next hop.</summary>
+    public bool HasRoute(StaticRoute route) => StaticRoutes.Any(route.HasSamePath) || TemporaryRoutes.Any(route.HasSamePath);
 }

@@ -23,3 +23,6 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Import und Export, vollständige Sicherung und Wiederherstellung der Anwendungsdaten
 - Verlauf mit vorheriger und neuer Konfiguration, Ergebnis und Fehlern
 - Symbol im Infobereich mit Schnellzugriff, Start mit Windows
+- Statische Routen in Profilen; beim Wechsel werden nur selbst angelegte Routen entfernt
+- Netzwerktools: Ping, DNS-Lookup, TCP-Port-Test, Traceroute, Subnetzrechner, Routing- und Neighbor-Tabelle
+- DNS-Cache leeren, Netzwerkkonfiguration in die Zwischenablage kopieren

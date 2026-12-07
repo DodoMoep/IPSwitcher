@@ -13,6 +13,9 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
     private const string Ipv4DefaultRoute = "0.0.0.0/0";
     private const string Ipv6DefaultRoute = "::/0";
 
+    /// <summary>Everything that Windows did not derive from the interface's own addresses.</summary>
+    private const int ProtocolNetworkManagement = 3;
+
     public Task<IReadOnlyList<NetworkAdapterInfo>> GetAdaptersAsync(CancellationToken cancellationToken = default) =>
         Task.Run(Read, cancellationToken);
 
@@ -97,6 +100,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
         }
 
         var ipv6 = OfFamily(data.Interfaces[index], CimAccess.FamilyIpv6).FirstOrDefault();
+        var staticRoutes = data.PersistentRoutes[index].Where(IsStaticRoute).Select(r => ToRoute(r, persistent: true)).Distinct().ToList();
         return new InterfaceSnapshot
         {
             Interface = identity,
@@ -104,12 +108,23 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
             Ipv4 = ReadIpv4(ipv4, index, data),
             Ipv6 = ipv6 is null ? null : ReadIpv6(ipv6, index, data),
             Dns = dns,
-            StaticRoutes = [.. OfFamily(data.PersistentRoutes[index], CimAccess.FamilyIpv4)
-                .Where(r => r.GetString("DestinationPrefix") is not (null or Ipv4DefaultRoute))
-                .Select(r => new StaticRoute(r.GetString("DestinationPrefix")!, r.GetString("NextHop") ?? "0.0.0.0", (int)(r.GetNumber("RouteMetric") ?? 0)))
+            StaticRoutes = staticRoutes,
+            TemporaryRoutes = [.. data.Routes[index]
+                .Where(r => IsStaticRoute(r) && r.GetNumber("Protocol") == ProtocolNetworkManagement)
+                .Select(r => ToRoute(r, persistent: false))
+                .Where(r => !staticRoutes.Any(r.HasSamePath))
                 .Distinct()],
         };
     }
+
+    private static bool IsStaticRoute(CimInstance route) =>
+        route.GetString("DestinationPrefix") is not (null or Ipv4DefaultRoute or Ipv6DefaultRoute);
+
+    private static StaticRoute ToRoute(CimInstance route, bool persistent) =>
+        new(route.GetString("DestinationPrefix")!, route.GetString("NextHop") ?? string.Empty, (int)(route.GetNumber("RouteMetric") ?? 0))
+        {
+            Persistent = persistent,
+        };
 
     private static Ipv4State ReadIpv4(CimInstance ipv4, uint index, SystemData data)
     {

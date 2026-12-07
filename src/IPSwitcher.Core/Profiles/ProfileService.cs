@@ -79,6 +79,7 @@ public sealed class ProfileService(IDocumentStore<List<NetworkProfile>> store, T
                 Servers = servers,
                 Suffix = snapshot.Dns.Suffix.Length == 0 ? null : snapshot.Dns.Suffix,
             },
+            Routes = [.. snapshot.StaticRoutes.Where(r => r.NextHop is not ("0.0.0.0" or "::"))],
         };
     }
 

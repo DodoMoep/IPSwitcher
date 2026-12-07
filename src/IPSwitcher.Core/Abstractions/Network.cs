@@ -19,8 +19,6 @@ public interface INetworkWriter
 {
     Task ExecuteAsync(Guid interfaceGuid, ConfigurationStep step);
 
-    Task AddRouteAsync(Guid interfaceGuid, StaticRoute route);
-
     Task SetAdapterEnabledAsync(Guid interfaceGuid, bool enabled);
 
     Task RenameAdapterAsync(Guid interfaceGuid, string newName);

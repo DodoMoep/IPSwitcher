@@ -57,6 +57,13 @@ public sealed class AdapterItem(NetworkAdapterInfo adapter)
         .Where(d => !string.IsNullOrEmpty(d.Value))
         .Select(d => new DetailRow(Loc.Get(d.Key), d.Value!))];
 
+    /// <summary>Everything shown for the adapter as plain text.</summary>
+    public string ToReport() => string.Join(
+        Environment.NewLine,
+        Details
+            .Select(d => $"{d.Label}: {d.Value.Replace(Environment.NewLine, ", ", StringComparison.Ordinal)}")
+            .Prepend(Name));
+
     private IEnumerable<(string Key, string? Value)> GetDetails()
     {
         yield return ("Detail_Description", Description);

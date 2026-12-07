@@ -40,6 +40,47 @@ public sealed partial class EditorRow(Action changed) : ObservableObject
     partial void OnPrefixChanged(string value) => changed();
 }
 
+/// <summary>A static route in the editor.</summary>
+public sealed partial class EditorRoute(Action changed) : ObservableObject
+{
+    [ObservableProperty]
+    public partial string Destination { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Prefix { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string NextHop { get; set; } = string.Empty;
+
+    /// <summary>Empty uses the Windows default.</summary>
+    [ObservableProperty]
+    public partial string Metric { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool Persistent { get; set; } = true;
+
+    [ObservableProperty]
+    public partial string Error { get; set; } = string.Empty;
+
+    partial void OnDestinationChanged(string value)
+    {
+        // Allows pasting "10.20.0.0/16" into the destination field.
+        if (value.Split('/') is [var address, { Length: > 0 } prefix])
+        {
+            Destination = address.Trim();
+            Prefix = prefix.Trim();
+        }
+
+        changed();
+    }
+
+    partial void OnPrefixChanged(string value) => changed();
+
+    partial void OnNextHopChanged(string value) => changed();
+
+    partial void OnMetricChanged(string value) => changed();
+}
+
 /// <summary>Edits a profile, or the configuration of an adapter without saving it as a profile.</summary>
 public sealed partial class ProfileEditorViewModel : ObservableObject
 {
@@ -108,6 +149,17 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         Suffix = profile.Dns.Suffix ?? string.Empty;
         Registration = RegistrationOptions.First(o => o.Value == profile.Dns.RegisterAddresses);
 
+        foreach (var route in profile.Routes)
+        {
+            Routes.Add(new EditorRoute(Validate)
+            {
+                Destination = route.DestinationPrefix,
+                NextHop = route.NextHop,
+                Metric = FormatNumber(route.Metric),
+                Persistent = route.Persistent,
+            });
+        }
+
         EnsureRows();
         _initialized = true;
         UpdateIssues();
@@ -150,6 +202,8 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     public ObservableCollection<EditorRow> Ipv6Addresses { get; } = [];
 
     public ObservableCollection<EditorRow> DnsServers { get; } = [];
+
+    public ObservableCollection<EditorRoute> Routes { get; } = [];
 
     [ObservableProperty]
     public partial string Name { get; set; }
@@ -248,6 +302,9 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     public partial string DnsServersError { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    public partial string RoutesError { get; private set; } = string.Empty;
+
+    [ObservableProperty]
     public partial string SuffixError { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -303,6 +360,7 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
             Suffix = SetSuffix ? Suffix.Trim() : null,
             RegisterAddresses = Registration.Value,
         },
+        Routes = [.. Routes.Select(ToRoute)],
     };
 
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
@@ -335,6 +393,17 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         }
 
         return options;
+    }
+
+    /// <summary>For IPv4 a subnet mask is accepted as well; other text is passed on for validation to reject.</summary>
+    private static StaticRoute ToRoute(EditorRoute row)
+    {
+        var destination = row.Destination.Trim();
+        var prefix = !destination.Contains(':') && Ipv4.TryParsePrefix(row.Prefix, out var length) ? FormatNumber(length) : row.Prefix.Trim().TrimStart('/');
+        return new StaticRoute($"{destination}/{prefix}", row.NextHop.Trim(), ParseNumber(row.Metric) ?? StaticRoute.DefaultMetric)
+        {
+            Persistent = row.Persistent,
+        };
     }
 
     private static string FormatNumber(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
@@ -404,6 +473,20 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         Validate();
     }
 
+    [RelayCommand]
+    private void AddRoute()
+    {
+        Routes.Add(new EditorRoute(Validate) { Prefix = "24" });
+        Validate();
+    }
+
+    [RelayCommand]
+    private void RemoveRoute(EditorRoute row)
+    {
+        Routes.Remove(row);
+        Validate();
+    }
+
     private void Validate()
     {
         if (_initialized)
@@ -416,7 +499,7 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     private void UpdateIssues()
     {
         var profile = ToProfile();
-        var issues = IsProfile ? ProfileValidator.Validate(profile) : ProfileValidator.ValidateSettings(profile.Ipv4, profile.Dns, profile.Ipv6);
+        var issues = IsProfile ? ProfileValidator.Validate(profile) : ProfileValidator.ValidateSettings(profile.Ipv4, profile.Dns, profile.Ipv6, profile.Routes);
         CanAccept = !issues.HasErrors();
 
         // A form that has just been opened should not greet the user with errors about empty fields.
@@ -430,11 +513,16 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         Ipv6AddressesError = TextFor(ValidationField.Ipv6Addresses);
         Ipv6GatewayError = TextFor(ValidationField.Ipv6Gateway);
         DnsServersError = TextFor(ValidationField.DnsServers);
+        RoutesError = TextFor(ValidationField.Routes);
         SuffixError = TextFor(ValidationField.DnsSuffix);
         GeneralWarning = TextFor(ValidationField.General);
         UpdateRows(Addresses, ValidationField.Addresses);
         UpdateRows(Ipv6Addresses, ValidationField.Ipv6Addresses);
         UpdateRows(DnsServers, ValidationField.DnsServers);
+        for (var i = 0; i < Routes.Count; i++)
+        {
+            Routes[i].Error = TextFor(ValidationField.Routes, i);
+        }
 
         string TextFor(ValidationField field, int? index = null) =>
             visible.FirstOrDefault(i => i.Field == field && i.Index == index) is { } issue ? Describe.Issue(issue) : string.Empty;

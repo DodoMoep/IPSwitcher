@@ -33,6 +33,7 @@ public sealed class ChangeService(
     IRecordStore<ConfigurationBackup> backups,
     IRecordStore<HistoryEntry> history,
     IDocumentStore<PendingChange> pending,
+    ManagedRouteService managedRoutes,
     ProfileService profiles,
     TimeProvider timeProvider)
 {
@@ -40,11 +41,12 @@ public sealed class ChangeService(
     public async Task<OperationResult> ApplyAsync(
         NetworkAdapterInfo adapter, ChangeRequest change, int? confirmationSeconds = null, ConfirmChange? confirm = null)
     {
-        var participant = new Participant(snapshot => SaveBackupAsync(snapshot, change, confirmationSeconds is not null), confirm);
+        var target = managedRoutes.Complete(adapter, change);
+        var participant = new Participant(snapshot => SaveBackupAsync(snapshot, change, target, confirmationSeconds is not null), confirm);
         var request = new ApplyConfigurationRequest
         {
             InterfaceGuid = adapter.Id,
-            Target = change.Target,
+            Target = target,
             ConfirmationSeconds = confirmationSeconds,
         };
         var result = await client.ExecuteAsync(request, participant).ConfigureAwait(false);
@@ -53,6 +55,11 @@ public sealed class ChangeService(
         if (confirmationSeconds is not null && result.Status is not (OperationStatus.Unknown or OperationStatus.FailedRollbackIncomplete))
         {
             await IgnoreStorageErrorsAsync(() => pending.SaveAsync(new PendingChange())).ConfigureAwait(false);
+        }
+
+        if (participant.Backup is { } backup)
+        {
+            await IgnoreStorageErrorsAsync(() => managedRoutes.ReleaseAsync(backup.Snapshot, target, result.Status)).ConfigureAwait(false);
         }
 
         await RecordAsync(adapter, change.Reason, change.Profile?.Name, result, participant.Backup).ConfigureAwait(false);
@@ -90,10 +97,13 @@ public sealed class ChangeService(
         await IgnoreStorageErrorsAsync(() => pending.SaveAsync(new PendingChange())).ConfigureAwait(false);
 
         // Usually the helper has already restored the state by itself after losing the connection.
-        return backup?.Snapshot.Interface.FindIn(adapters)?.Configuration is { } current
-            && ConfigurationPlanner.Plan(current, InterfaceTarget.FromSnapshot(backup.Snapshot)).Count > 0
-            ? backup
-            : null;
+        if (backup?.Snapshot.Interface.FindIn(adapters) is not { Configuration: { } current } adapter)
+        {
+            return null;
+        }
+
+        var restore = managedRoutes.Complete(adapter, new ChangeRequest(InterfaceTarget.FromSnapshot(backup.Snapshot), ChangeReason.Restore));
+        return ConfigurationPlanner.Plan(current, restore).Count > 0 ? backup : null;
     }
 
     private static async Task IgnoreStorageErrorsAsync(Func<Task> action)
@@ -116,7 +126,8 @@ public sealed class ChangeService(
         return result;
     }
 
-    private async Task<ConfigurationBackup> SaveBackupAsync(InterfaceSnapshot snapshot, ChangeRequest change, bool needsConfirmation)
+    private async Task<ConfigurationBackup> SaveBackupAsync(
+        InterfaceSnapshot snapshot, ChangeRequest change, InterfaceTarget target, bool needsConfirmation)
     {
         var backup = new ConfigurationBackup
         {
@@ -131,6 +142,7 @@ public sealed class ChangeService(
             await pending.SaveAsync(new PendingChange { BackupId = backup.Id }).ConfigureAwait(false);
         }
 
+        await managedRoutes.ClaimAsync(snapshot, target).ConfigureAwait(false);
         return backup;
     }
 

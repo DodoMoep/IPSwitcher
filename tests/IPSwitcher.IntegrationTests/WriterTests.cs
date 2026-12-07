@@ -2,6 +2,7 @@ using System.Text.Json;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Serialization;
+using IPSwitcher.Infrastructure.Diagnostics;
 using IPSwitcher.Infrastructure.Network;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -141,10 +142,35 @@ public sealed class WriterTests : IAsyncLifetime
     {
         await AssertAppliedAsync(_static);
         var route = new StaticRoute("203.0.113.0/24", "192.0.2.254", 7);
-        await _writer.AddRouteAsync(_id, route);
+        await _writer.ExecuteAsync(_id, new AddRouteStep(route));
         await AssertAppliedAsync(_static with { Addresses = [new("192.0.2.11", 24)] });
         Assert.Contains(route, (await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken))!.Configuration!.StaticRoutes);
     }
+
+    [Fact]
+    public async Task Adds_changes_and_removes_routes()
+    {
+        StaticRoute persistent = new("203.0.113.0/24", "192.0.2.254", 7);
+        StaticRoute temporary = new("198.18.0.0/15", "192.0.2.253", 8) { Persistent = false };
+        StaticRoute ipv6 = new("2001:db8:1::/48", "fe80::1", 9);
+        await AssertAppliedAsync(_static with { Routes = [persistent, temporary, ipv6] });
+        var current = await GetConfigurationAsync();
+        Assert.Contains(persistent, current.StaticRoutes);
+        Assert.Contains(ipv6, current.StaticRoutes);
+        Assert.Contains(temporary, current.TemporaryRoutes);
+
+        var changed = persistent with { Metric = 70 };
+        await AssertAppliedAsync(_static with { Routes = [changed], RemovedRoutes = [persistent, temporary, ipv6] });
+        current = await GetConfigurationAsync();
+        Assert.Equal([changed], current.StaticRoutes);
+        Assert.DoesNotContain(current.TemporaryRoutes, temporary.HasSamePath);
+
+        await AssertAppliedAsync(InterfaceTarget.Dhcp() with { RemovedRoutes = [changed] });
+        Assert.Empty((await GetConfigurationAsync()).StaticRoutes);
+    }
+
+    [Fact]
+    public async Task Flushes_the_dns_cache() => await new DnsClient().FlushCacheAsync();
 
     [Fact]
     public async Task Renames_and_toggles_the_adapter()
@@ -181,6 +207,9 @@ public sealed class WriterTests : IAsyncLifetime
         Assert.True(result.IsSuccess, $"{result.Status} {result.Error} {result.ErrorDetail}\n{string.Join('\n', result.Log)}");
         await AssertStateAsync(target);
     }
+
+    private async Task<InterfaceSnapshot> GetConfigurationAsync() =>
+        (await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken))!.Configuration!;
 
     private async Task AssertStateAsync(InterfaceTarget target)
     {

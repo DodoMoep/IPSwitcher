@@ -27,6 +27,12 @@ public enum ValidationCode
     DuplicateDnsServer,
     InvalidDnsSuffix,
     InvalidRoute,
+    InvalidRouteDestination,
+    RouteIsDefaultRoute,
+    RouteHasHostBits,
+    InvalidRouteNextHop,
+    DuplicateRoute,
+    RouteNextHopOutsideSubnets,
     ConflictingModes,
 }
 

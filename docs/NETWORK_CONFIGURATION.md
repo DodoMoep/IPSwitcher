@@ -21,7 +21,9 @@ IPSwitcher liest deshalb Adressen und Routen aus **beiden** Speichern:
 
 - *Konfigurierte Adressen* = persistent gespeicherte und aktive mit Herkunft „Manual“.
 - *Konfigurierte Gateways* = persistente Standardrouten; bei abgeschaltetem DHCP zusätzlich aktive.
-- *Statische Routen* = persistente Routen außer Standardrouten.
+- *Statische Routen* = persistente Routen außer Standardrouten, IPv4 und IPv6.
+- *Temporäre Routen* = weitere aktive Routen, die Windows nicht selbst aus den Adressen ableitet (`Protocol NetMgmt`). Sie
+  können von Benutzern, DHCP, Router Advertisements oder VPN stammen und dienen nur dem Abgleich.
 
 ### Deaktivierte Adapter
 
@@ -54,7 +56,7 @@ und umbenennen. Eine Änderung der IP-Konfiguration lehnt IPSwitcher ab, bis der
 | 4. Adressen anlegen | |
 | 5. Gateways anlegen | |
 
-Danach jeweils Interface-Metrik und DNS.
+Danach jeweils IPv6, Routen, Interface-Metrik und DNS.
 
 Beim Wechsel von DHCP auf statisch werden alle Zieladressen neu angelegt, auch wenn die bisherige
 Lease-Adresse identisch ist. Sie würde sonst mit dem Lease verschwinden.
@@ -69,6 +71,21 @@ verschwindet mit dem Neustart des Adapters oder von Windows; darauf weist der Di
 Vor der Ausführung wird „hinzufügen“ bzw. „entfernen“ in einen vollständigen Zielzustand umgerechnet
 (`InterfaceTarget.Resolve`). DHCP, Gateways und vorhandene Adressen gehören damit zur Überprüfung: Ginge etwas davon
 verloren, gilt die Änderung als fehlgeschlagen und wird zurückgesetzt.
+
+### Statische Routen
+
+Beim Wechsel eines Profils dürfen nur eigene Routen verschwinden. `ManagedRouteService` führt deshalb in
+`managed-routes.json` Buch, welche Routen IPSwitcher je Interface angelegt hat:
+
+- Der Vermerk entsteht *vor* der Änderung. Nach einem Absturz sind übrig gebliebene Routen so noch als eigene erkennbar.
+- Ersetzt ein Profil, DHCP oder eine Wiederherstellung die Konfiguration, entfernt IPSwitcher vermerkte Routen, die nicht
+  zum neuen Zustand gehören. Die Vorschau zeigt jede einzeln. Reine DNS-Profile und zusätzliche Adressen lassen sie bestehen.
+- Gibt es bereits eine Route mit gleichem Ziel und Next Hop, bleibt sie mit ihrer Metrik unverändert und gilt weiter als fremd.
+- Beim direkten Bearbeiten eines Interfaces entscheidet der Benutzer: Was er aus der Liste löscht, wird entfernt.
+- Der Helper entfernt ausschließlich die in `removedRoutes` genannten Routen. Standardrouten nimmt er dort nicht an.
+
+Lehnt Windows eine Route des Profils ab, gilt die Änderung als fehlgeschlagen und wird zurückgesetzt. Eine aus dem Verlauf
+wiederhergestellte Route gilt als fremd, weil ihre Herkunft nicht mehr feststeht. Temporäre Routen stellt der Verlauf nicht wieder her.
 
 ### IPv6
 
@@ -92,7 +109,7 @@ DHCPv6 und Router Discovery werden nicht verändert. Ist IPv6 auf einem Interfac
 | IPv4-Adresse neben DHCP anlegen | `AddIPAddress` (iphlpapi) | – |
 | Adresse entfernen | `DeleteInstance` | `Remove-NetIPAddress` |
 | Gateway / Route anlegen | `MSFT_NetRoute.Create` | `New-NetRoute` |
-| Gateway entfernen | `DeleteInstance` | `Remove-NetRoute` |
+| Gateway / Route entfernen | `DeleteInstance` | `Remove-NetRoute` |
 | DNS | `SetInterfaceDnsSettings` | `Set-DnsClientServerAddress`, `Set-DnsClient` |
 | Aktivieren, Deaktivieren, Umbenennen | Methoden von `MSFT_NetAdapter` | `Enable-/Disable-/Rename-NetAdapter` |
 | Lease erneuern | `Win32_NetworkAdapterConfiguration.RenewDHCPLease` | `ipconfig /renew` für ein Interface |
@@ -104,7 +121,7 @@ des gewählten Adapters eingeschränkt.
 
 - andere Adapter
 - die IPv6-Bindung, DHCPv6, Router Discovery und automatisch bezogene IPv6-Adressen
-- Routen außer Standardrouten des gewählten Interfaces
+- Routen, die IPSwitcher nicht selbst angelegt hat, außer den Standardrouten des gewählten Interfaces
 
 ## DNS-Modi
 
@@ -116,11 +133,29 @@ des gewählten Adapters eingeschränkt.
 
 Bei „Manuell“ bleibt eine Adressfamilie ohne Angabe unverändert.
 
+## Netzwerktools
+
+Sie laufen ohne Administratorrechte und nur auf Anforderung.
+
+| Werkzeug | Umsetzung |
+|---|---|
+| Ping, Traceroute | `System.Net.NetworkInformation.Ping`; mit Quelladresse `IcmpSendEcho2Ex` (nur IPv4) |
+| Port-Test | TCP-Verbindung ohne die eingebauten Wiederholungen (`SIO_TCP_INITIAL_RTO`) |
+| DNS-Lookup | eigener Client über UDP, bei gekürzter Antwort TCP |
+| DNS-Cache leeren | `MSFT_DNSClientCache.Clear` |
+| Tabellen | `MSFT_NetRoute`, `MSFT_NetNeighbor` |
+
+Windows wiederholt einen abgelehnten Verbindungsaufbau zwei Sekunden lang. Ohne die Einstellung sähe ein geschlossener Port
+bei kurzem Zeitlimit wie ein gefilterter aus.
+
+Der DNS-Lookup fragt den gewählten Server direkt. Cache, `hosts`-Datei und Suchsuffixe von Windows bleiben außen vor. Das ist
+Absicht: Geprüft wird der Server, nicht der Rechner.
+
 ## Warnungen
 
 | Warnung | Zeitpunkt |
 |---|---|
-| Gateway liegt in keinem konfigurierten Subnetz | Eingabe |
+| Gateway oder Next Hop liegt in keinem konfigurierten Subnetz | Eingabe |
 | Weiteres verbundenes Interface hat ebenfalls ein Standardgateway | vor dem Anwenden |
 | Subnetz überschneidet sich mit dem eines anderen Interfaces | vor dem Anwenden |
 | Adresse ist bereits einem anderen Interface zugewiesen | vor dem Anwenden |
