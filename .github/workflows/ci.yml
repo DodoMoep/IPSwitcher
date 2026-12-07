@@ -30,6 +30,15 @@ jobs:
       # Tests that change the network configuration skip themselves; see docs/NETWORK_CONFIGURATION.md.
       - name: Test
         run: dotnet test IPSwitcher.sln -c Release --no-build --logger trx --results-directory artifacts/test-results
+      - name: Show failed tests
+        if: failure()
+        run: |
+          foreach ($file in Get-ChildItem artifacts/test-results -Filter *.trx -Recurse -ErrorAction SilentlyContinue) {
+            foreach ($result in ([xml](Get-Content $file -Raw)).TestRun.Results.UnitTestResult | Where-Object outcome -eq 'Failed') {
+              $text = "$($result.testName): $($result.Output.ErrorInfo.Message)"
+              Write-Output "::error::$($text.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A'))"
+            }
+          }
       - name: Portable package
         run: ./installer/Build-Release.ps1 -Version 0.0.0-ci -SkipInstaller
       - name: Upload test results

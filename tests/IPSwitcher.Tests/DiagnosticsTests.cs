@@ -99,10 +99,10 @@ public class DiagnosticsTests
     [Fact]
     public async Task Asks_again_over_tcp_if_the_answer_was_truncated()
     {
-        using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var (udp, tcp) = ListenOnSamePort();
+        using var udpScope = udp;
+        using var tcpScope = tcp;
         var endPoint = (IPEndPoint)udp.Client.LocalEndPoint!;
-        using var tcp = new TcpListener(endPoint);
-        tcp.Start();
         var server = Task.Run(
             async () =>
             {
@@ -133,6 +133,24 @@ public class DiagnosticsTests
         using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         await Assert.ThrowsAsync<TimeoutException>(() => new DnsClient().QueryAsync(
             (IPEndPoint)udp.Client.LocalEndPoint!, "ab.de", DnsRecordType.A, TimeSpan.FromMilliseconds(200), Cancel));
+    }
+
+    /// <summary>Windows reserves ranges of ports per protocol, so a port that is free for one may be refused for the other.</summary>
+    private static (UdpClient Udp, TcpListener Tcp) ListenOnSamePort()
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var tcp = new TcpListener(IPAddress.Loopback, 0);
+            tcp.Start();
+            try
+            {
+                return (new UdpClient((IPEndPoint)tcp.LocalEndpoint), tcp);
+            }
+            catch (SocketException) when (attempt < 50)
+            {
+                tcp.Dispose();
+            }
+        }
     }
 
     private static byte[] Answer(byte[] question, ushort flags)

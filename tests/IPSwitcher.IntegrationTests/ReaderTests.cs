@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Ipc;
 using IPSwitcher.Core.Models;
@@ -24,8 +25,10 @@ public class ReaderTests
     public async Task Agrees_with_dotnet_about_connected_adapters()
     {
         var adapters = await _reader.GetAdaptersAsync(TestContext.Current.CancellationToken);
-        var expected = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().ToDictionary(n => Guid.Parse(n.Id));
-        foreach (var adapter in adapters.Where(a => a.IsConnected))
+        var expected = NetworkInterface.GetAllNetworkInterfaces().ToDictionary(n => Guid.Parse(n.Id));
+
+        // A connected adapter may have no IPv4, for example if it belongs to a virtual switch.
+        foreach (var adapter in adapters.Where(a => a.IsConnected && HasIpv4(expected, a)))
         {
             var properties = expected[adapter.Id].GetIPProperties();
             Assert.Equal(
@@ -39,6 +42,7 @@ public class ReaderTests
     [Fact]
     public async Task Every_real_configuration_is_a_valid_and_stable_restore_target()
     {
+        var expected = NetworkInterface.GetAllNetworkInterfaces().ToDictionary(n => Guid.Parse(n.Id));
         foreach (var adapter in await _reader.GetAdaptersAsync(TestContext.Current.CancellationToken))
         {
             if (adapter.Configuration is { } configuration)
@@ -49,8 +53,11 @@ public class ReaderTests
             }
             else
             {
-                Assert.NotEqual(AdapterStatus.Connected, adapter.Status);
+                Assert.False(adapter.IsConnected && HasIpv4(expected, adapter), $"The configuration of '{adapter.Name}' is missing.");
             }
         }
     }
+
+    private static bool HasIpv4(Dictionary<Guid, NetworkInterface> interfaces, NetworkAdapterInfo adapter) =>
+        interfaces.TryGetValue(adapter.Id, out var found) && found.Supports(NetworkInterfaceComponent.IPv4);
 }
