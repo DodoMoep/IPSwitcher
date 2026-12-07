@@ -43,4 +43,7 @@ public interface IUserInterface
     void OpenFolder(string path);
 
     void CopyText(string text);
+
+    /// <summary>Ends the app, even if it normally keeps running in the notification area.</summary>
+    void Exit();
 }

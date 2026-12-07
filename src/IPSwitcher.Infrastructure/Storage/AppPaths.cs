@@ -2,6 +2,9 @@ namespace IPSwitcher.Infrastructure.Storage;
 
 public sealed class AppPaths(string root)
 {
+    /// <summary>Its presence next to the program is what matters, not its content.</summary>
+    private const string PortableMarker = "portable.txt";
+
     public string Root { get; } = Path.GetFullPath(root);
 
     public string Profiles => Path.Combine(Root, "profiles.json");
@@ -19,6 +22,14 @@ public sealed class AppPaths(string root)
     public string Backups => Path.Combine(Root, "backups");
 
     public string Logs => Path.Combine(Root, "logs");
+
+    public string Updates => Path.Combine(Root, "updates");
+
+    /// <summary>In portable mode everything stays in the folder of the program.</summary>
+    public static bool IsPortable(string programDirectory) => File.Exists(Path.Combine(programDirectory, PortableMarker));
+
+    public static AppPaths ForProgram(string programDirectory) =>
+        IsPortable(programDirectory) ? new AppPaths(Path.Combine(programDirectory, "data")) : ForCurrentUser();
 
     public static AppPaths ForCurrentUser() =>
         new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IPSwitcher"));

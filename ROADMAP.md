@@ -53,13 +53,23 @@ Windows-Neustart hinweg. Eine Quelladresse für Ping gibt es nur bei IPv4.
 
 ## Phase 4 – Veröffentlichung und Distribution
 
-- [ ] GitHub Actions: Build, Tests, Release bei Tags
-- [ ] Portabler Modus und ZIP-Paket
-- [ ] Installer (Inno Setup), Prüfsummen, vorbereitete Codesignierung
-- [ ] Update-Prüfung über GitHub Releases mit Integritätsprüfung
-- [ ] ARM64-Pakete
-- [ ] Übersetzungen und Dokumentation vervollständigen
+- [x] Workflows für Build, Tests und Release bei Tags geschrieben
+- [ ] Workflows auf GitHub ausgeführt
+- [x] Portabler Modus und ZIP-Paket
+- [x] Installer (Inno Setup), Prüfsummen
+- [ ] Codesignierung: vorbereitet, aber ohne Zertifikat nicht geprüft
+- [x] Update-Prüfung über GitHub Releases mit Integritätsprüfung
+- [ ] Update von einer veröffentlichten Version zur nächsten durchgespielt
+- [x] ARM64-Pakete bauen
+- [ ] ARM64-Version auf einem ARM64-Gerät gestartet
+- [x] Übersetzungen und Dokumentation vervollständigen
+
+Geprüft am 07.12.2026 in Windows Sandbox: Installer bauen, installieren, bei laufender App im Infobereich aktualisieren,
+deinstallieren. Der ARM64-Installer lehnt x64-Systeme ab. Die portable Version schreibt nur in den eigenen Ordner. Die
+Update-Suche wurde mit echten GitHub-Antworten geprüft, Herunterladen und Ablehnen gegen einen simulierten Server. Die
+offenen Punkte brauchen ein GitHub-Repository, ein Zertifikat oder ein ARM64-Gerät.
 
 ## Offene Entscheidungen
 
-- **Lizenz:** noch nicht festgelegt, deshalb gibt es noch keine Datei `LICENSE`.
+- **Lizenz:** noch nicht festgelegt, deshalb gibt es noch keine Datei `LICENSE`. Vor der ersten Veröffentlichung nötig.
+- **GitHub-Repository:** Besitzer und Sichtbarkeit, siehe [docs/RELEASE.md](docs/RELEASE.md).

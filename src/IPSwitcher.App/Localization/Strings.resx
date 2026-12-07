@@ -613,7 +613,7 @@
     <value>Version {0}</value>
   </data>
   <data name="About_Privacy" xml:space="preserve">
-    <value>IPSwitcher works entirely offline. It transmits no data and needs no account.</value>
+    <value>IPSwitcher works offline, sends no usage data and needs no account. It only connects when you use the network tools or check for updates.</value>
   </data>
   <data name="About_Components" xml:space="preserve">
     <value>Open source components</value>
@@ -1352,5 +1352,53 @@
   </data>
   <data name="ValidationCode_RouteNextHopOutsideSubnets" xml:space="preserve">
     <value>The gateway is outside the configured subnets.</value>
+  </data>
+  <data name="Update_Title" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="Update_Automatic" xml:space="preserve">
+    <value>Check for updates automatically</value>
+  </data>
+  <data name="Update_AutomaticText" xml:space="preserve">
+    <value>Once a day. IPSwitcher then connects to GitHub, which learns your IP address and the installed version.</value>
+  </data>
+  <data name="Update_Check" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="Update_None" xml:space="preserve">
+    <value>IPSwitcher is up to date.</value>
+  </data>
+  <data name="Update_Available" xml:space="preserve">
+    <value>Version {0} is available.</value>
+  </data>
+  <data name="Update_Notification" xml:space="preserve">
+    <value>Version {0} is available. See "About IPSwitcher".</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>The check failed: {0}</value>
+  </data>
+  <data name="Update_Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>Downloading version {0} …</value>
+  </data>
+  <data name="Update_DownloadFailed" xml:space="preserve">
+    <value>The download failed: {0}</value>
+  </data>
+  <data name="Update_Verified" xml:space="preserve">
+    <value>Version {0} was downloaded and its checksum verified.</value>
+  </data>
+  <data name="Update_Rejected" xml:space="preserve">
+    <value>The update was rejected for safety: {0}</value>
+  </data>
+  <data name="Update_Install" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="Update_InstallText" xml:space="preserve">
+    <value>IPSwitcher will close and start the installer for version {0}. Your profiles and settings are kept.</value>
+  </data>
+  <data name="Update_ShowFile" xml:space="preserve">
+    <value>Show file</value>
   </data>
 </root>

@@ -1,14 +1,13 @@
-using System.Reflection;
 using IPSwitcher.App.Localization;
+using IPSwitcher.Core.Updates;
 
 namespace IPSwitcher.App.ViewModels;
 
-public sealed class AboutViewModel
+public sealed class AboutViewModel(UpdateViewModel update, IUpdateService updates)
 {
-    /// <summary>The informational version may carry a commit hash after a plus sign.</summary>
-    public string Version { get; } = Loc.Format(
-        "About_Version",
-        typeof(AboutViewModel).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]);
+    public UpdateViewModel Update => update;
+
+    public string Version { get; } = Loc.Format("About_Version", updates.CurrentVersion);
 
     public IReadOnlyList<string> Components { get; } =
     [

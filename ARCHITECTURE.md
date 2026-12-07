@@ -7,6 +7,7 @@ wesentlichen Entscheidungen. Details stehen in:
 - [docs/SECURITY.md](docs/SECURITY.md): Administratorrechte und Helper-Protokoll
 - [docs/RECOVERY.md](docs/RECOVERY.md): Sicherung, Wiederherstellung, automatischer Rollback
 - [docs/UI_DESIGN.md](docs/UI_DESIGN.md): Entwurf der Benutzeroberfläche
+- [docs/RELEASE.md](docs/RELEASE.md): Pakete bauen und veröffentlichen
 
 ## Überblick
 
@@ -49,7 +50,7 @@ Der App-Build kopiert den Helper in das eigene Ausgabeverzeichnis. Beide Program
 
 ```
 IPSwitcher/
-├─ .github/workflows/            (Phase 4)
+├─ .github/workflows/            CI und Release
 ├─ src/
 │  ├─ IPSwitcher.App/            Views, ViewModels, Services, Localization
 │  ├─ IPSwitcher.Core/
@@ -60,14 +61,15 @@ IPSwitcher/
 │  │  ├─ Models/                 Profile, Adapter, Snapshots, Sicherungen, Einstellungen
 │  │  ├─ Net/                    IPv4-Rechenfunktionen
 │  │  ├─ Profiles/               Profildienst, Erzeugung aus Ist-Zustand
+│  │  ├─ Updates/                Versionen, Namen und Prüfsummen der Release-Dateien
 │  │  └─ Validation/             Regeln mit Fehlercodes
-│  ├─ IPSwitcher.Infrastructure/ Network, Diagnostics, Storage, Privileged, Windows, Logging
+│  ├─ IPSwitcher.Infrastructure/ Network, Diagnostics, Storage, Privileged, Updates, Windows, Logging
 │  └─ IPSwitcher.ElevatedHelper/
 ├─ tests/
 │  ├─ IPSwitcher.Tests/
 │  └─ IPSwitcher.IntegrationTests/
 ├─ docs/
-├─ installer/                    (Phase 4)
+├─ installer/                    Build-Skripte und Inno-Setup-Skript
 └─ IPSwitcher.sln
 ```
 
@@ -144,6 +146,9 @@ Dieses Format haben auch Exportdateien. Ihre Daten tragen zusätzlich die Kennun
 | `managed-routes.json` | von IPSwitcher angelegte Routen |
 | `pending.json` | Vermerk über eine unbestätigte Änderung |
 | `backups\`, `history\` | je Sicherung bzw. Änderung eine Datei |
+
+Alle Dateien liegen unter `%LOCALAPPDATA%\IPSwitcher\`. Befindet sich `portable.txt` neben dem Programm, liegen sie
+stattdessen im Unterordner `data` des Programmverzeichnisses.
 
 ### Identität eines Netzwerkinterfaces
 

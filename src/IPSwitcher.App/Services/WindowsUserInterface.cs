@@ -133,6 +133,8 @@ public sealed class WindowsUserInterface(IServiceProvider services, ISnackbarSer
         using var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 
+    public void Exit() => Application.Current.Shutdown();
+
     public void CopyText(string text) => Clipboard.SetDataObject(text, copy: true);
 
     private static bool ShowDialog(Window window)

@@ -26,6 +26,10 @@
     <Using Remove="System.Drawing" />
   </ItemGroup>
   <ItemGroup>
+    <!-- "owner/name" of the GitHub repository with the releases. Set by the release build; empty hides the update function. -->
+    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="IPSwitcher.Tests" />
   </ItemGroup>
   <ItemGroup>

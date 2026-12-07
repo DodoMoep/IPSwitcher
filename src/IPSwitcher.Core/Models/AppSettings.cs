@@ -45,4 +45,9 @@ public sealed record AppSettings
 
     /// <summary>Closing the window keeps the app running in the notification area.</summary>
     public bool CloseToTray { get; init; }
+
+    /// <summary>Look for updates once a day. Off by default: without consent the app does not connect to anything.</summary>
+    public bool CheckForUpdates { get; init; }
+
+    public DateTimeOffset LastUpdateCheck { get; init; }
 }

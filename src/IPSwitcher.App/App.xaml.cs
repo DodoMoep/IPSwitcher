@@ -11,11 +11,13 @@ using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Diagnostics;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Profiles;
+using IPSwitcher.Core.Updates;
 using IPSwitcher.Infrastructure.Diagnostics;
 using IPSwitcher.Infrastructure.Logging;
 using IPSwitcher.Infrastructure.Network;
 using IPSwitcher.Infrastructure.Privileged;
 using IPSwitcher.Infrastructure.Storage;
+using IPSwitcher.Infrastructure.Updates;
 using IPSwitcher.Infrastructure.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -89,6 +91,7 @@ public partial class App : Application
             await monitor.RefreshAsync();
             monitor.Start();
             await OfferUnresolvedChangeAsync(monitor, ui);
+            await _services.GetRequiredService<UpdateViewModel>().CheckAutomaticallyAsync();
         }
         catch (Exception exception)
         {
@@ -120,14 +123,14 @@ public partial class App : Application
     private static AutoStart CreateAutoStart(AppPaths paths)
     {
         var command = $"\"{Environment.ProcessPath}\" {TrayOption}";
-        return new AutoStart("IPSwitcher", paths.Root == AppPaths.ForCurrentUser().Root ? command : $"{command} {DataDirectoryOption} \"{paths.Root}\"");
+        return new AutoStart("IPSwitcher", paths.Root == AppPaths.ForProgram(AppContext.BaseDirectory).Root ? command : $"{command} {DataDirectoryOption} \"{paths.Root}\"");
     }
 
     /// <summary>"--data-dir" keeps test data apart from the user's own.</summary>
     private static AppPaths GetPaths(string[] args)
     {
         var index = Array.IndexOf(args, DataDirectoryOption);
-        return index >= 0 && index + 1 < args.Length ? new AppPaths(args[index + 1]) : AppPaths.ForCurrentUser();
+        return index >= 0 && index + 1 < args.Length ? new AppPaths(args[index + 1]) : AppPaths.ForProgram(AppContext.BaseDirectory);
     }
 
     private static ServiceCollection ConfigureServices(AppPaths paths)
@@ -170,6 +173,14 @@ public partial class App : Application
         services.AddSingleton<TrayIcon>();
         services.AddSingleton<ISnackbarService, SnackbarService>();
         services.AddSingleton<INavigationViewPageProvider, PageProvider>();
+
+        services.AddSingleton<IUpdateService>(_ => new GitHubUpdateService(new UpdateOptions(
+            BuildInfo.Repository,
+            BuildInfo.Version,
+            AppPaths.IsPortable(AppContext.BaseDirectory) ? PackageKind.Portable : PackageKind.Installer,
+            BuildInfo.Architecture,
+            paths.Updates)));
+        services.AddSingleton<UpdateViewModel>();
 
         services.AddSingleton<IProbe, NetworkProbe>();
         services.AddSingleton<IDnsClient, DnsClient>();
