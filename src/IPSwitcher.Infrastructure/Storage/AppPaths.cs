@@ -8,6 +8,12 @@ public sealed class AppPaths(string root)
 
     public string Settings => Path.Combine(Root, "settings.json");
 
+    public string Categories => Path.Combine(Root, "categories.json");
+
+    public string PendingChange => Path.Combine(Root, "pending.json");
+
+    public string History => Path.Combine(Root, "history");
+
     public string Backups => Path.Combine(Root, "backups");
 
     public string Logs => Path.Combine(Root, "logs");

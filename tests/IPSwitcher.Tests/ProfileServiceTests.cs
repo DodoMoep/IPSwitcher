@@ -1,4 +1,3 @@
-using IPSwitcher.Core.Abstractions;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Profiles;
 using IPSwitcher.Core.Validation;
@@ -8,7 +7,7 @@ namespace IPSwitcher.Tests;
 
 public sealed class ProfileServiceTests : IDisposable
 {
-    private readonly MemoryStore _store = new();
+    private readonly MemoryDocument<List<NetworkProfile>> _store = new([]);
     private readonly ManualTime _time = new();
     private readonly ProfileService _service;
 
@@ -89,27 +88,6 @@ public sealed class ProfileServiceTests : IDisposable
         var profile = _service.CreateFrom(TestData.DhcpSnapshot());
         Assert.Equal((Ipv4Mode.Dhcp, DnsMode.Automatic), (profile.Ipv4.Mode, profile.Dns.Mode));
         Assert.False(ProfileValidator.Validate(profile).HasErrors());
-    }
-
-    private sealed class MemoryStore : IDocumentStore<List<NetworkProfile>>
-    {
-        public List<NetworkProfile> Saved { get; private set; } = [];
-
-        public bool Fails { get; set; }
-
-        public Task<LoadResult<List<NetworkProfile>>> LoadAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(new LoadResult<List<NetworkProfile>>(Saved));
-
-        public Task SaveAsync(List<NetworkProfile> value, CancellationToken cancellationToken = default)
-        {
-            if (Fails)
-            {
-                throw new IOException("Disk full");
-            }
-
-            Saved = value;
-            return Task.CompletedTask;
-        }
     }
 
     private sealed class ManualTime : TimeProvider

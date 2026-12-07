@@ -15,6 +15,9 @@ internal sealed class HelperSession(INetworkReader reader, INetworkWriter writer
     /// <summary>Pause between two reads while waiting for an adapter change to show up.</summary>
     public TimeSpan VerificationDelay { get; init; } = TimeSpan.FromMilliseconds(500);
 
+    /// <summary>One second, except in tests.</summary>
+    public TimeSpan ConfirmationUnit { get; init; } = TimeSpan.FromSeconds(1);
+
     public async Task RunAsync(Stream stream)
     {
         var channel = new MessageChannel(stream);
@@ -49,9 +52,7 @@ internal sealed class HelperSession(INetworkReader reader, INetworkWriter writer
         var id = request.InterfaceGuid;
         return request switch
         {
-            ApplyConfigurationRequest apply => await executor
-                .ApplyAsync(id, apply.Target, snapshot => SaveBackupAsync(channel, snapshot))
-                .ConfigureAwait(false),
+            ApplyConfigurationRequest apply => await ApplyAsync(apply, channel).ConfigureAwait(false),
             SetAdapterStateRequest state => await ChangeAdapterAsync(
                 id,
                 () => writer.SetAdapterEnabledAsync(id, state.Enabled),
@@ -66,6 +67,47 @@ internal sealed class HelperSession(INetworkReader reader, INetworkWriter writer
                 _ => true).ConfigureAwait(false),
             _ => OperationResult.NothingChanged(OperationErrorCode.InvalidRequest),
         };
+    }
+
+    private async Task<OperationResult> ApplyAsync(ApplyConfigurationRequest request, MessageChannel channel)
+    {
+        InterfaceSnapshot? before = null;
+        var result = await executor.ApplyAsync(request.InterfaceGuid, request.Target, async snapshot =>
+        {
+            before = snapshot;
+            return await SaveBackupAsync(channel, snapshot).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        if (!result.IsSuccess || before is null || request.ConfirmationSeconds is not { } seconds)
+        {
+            return result;
+        }
+
+        return await WaitForDecisionAsync(channel, seconds).ConfigureAwait(false) switch
+        {
+            true => result,
+            false => await executor.RevertAsync(request.InterfaceGuid, before, OperationStatus.RevertedOnRequest, result).ConfigureAwait(false),
+            null => await executor.RevertAsync(request.InterfaceGuid, before, OperationStatus.RevertedUnconfirmed, result).ConfigureAwait(false),
+        };
+    }
+
+    /// <summary>
+    /// The countdown runs here and not in the app, so the change is undone even if the app crashes or hangs.
+    /// </summary>
+    /// <returns>The user's decision, or null if none arrived in time or the connection was lost.</returns>
+    private async Task<bool?> WaitForDecisionAsync(MessageChannel channel, int seconds)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(ConfirmationUnit * seconds);
+            await channel.SendAsync<HelperMessage>(new ConfirmationRequired { Seconds = seconds }, timeout.Token).ConfigureAwait(false);
+            return await channel.ReceiveAsync<AppMessage>(timeout.Token).ConfigureAwait(false) is ChangeConfirmation confirmation
+                ? confirmation.Keep
+                : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <summary>The app stores the backup, because an elevated process should not write to user directories.</summary>

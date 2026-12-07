@@ -24,21 +24,34 @@ selbst wieder her. Das gilt auch, wenn die App inzwischen beendet wurde. Das Erg
 | `FailedRolledBack` | Änderung fehlgeschlagen, vorheriger Zustand wiederhergestellt und überprüft |
 | `FailedRollbackIncomplete` | Auch die Wiederherstellung schlug fehl; manueller Eingriff nötig |
 
-## Stufe 2: Manuelle Wiederherstellung (Phase 1)
+## Stufe 2: Automatischer Rollback ohne Bestätigung (Phase 2)
 
-Im Bereich „Sicherungen“ lässt sich jede Sicherung ansehen und anwenden. Vor einer Wiederherstellung wird erneut
-gesichert, sie ist also selbst umkehrbar. In Phase 1 werden IPv4, DNS und fehlende Routen zurückgesetzt.
-IPv6-Adressen werden gesichert, aber nicht zurückgeschrieben, weil Phase 1 sie auch nie verändert.
+Einschaltbar in den Einstellungen, je Profil und bei jedem Anwenden. Bei einer möglichen Remotedesktopverbindung ist die
+Option immer vorausgewählt.
 
-## Stufe 3: Automatischer Rollback mit Bestätigung (Phase 2, Konzept)
+1. Nach erfolgreichem Anwenden bleibt der Helper aktiv, meldet `confirmationRequired` und misst die Zeit (10 bis 300 Sekunden).
+2. Die App zeigt den Countdown und sendet bei „Behalten“ oder „Jetzt zurücksetzen“ die Nachricht `changeConfirmation`.
+3. Läuft die Zeit ab **oder bricht die Verbindung ab**, stellt der Helper den gesicherten Zustand wieder her.
 
-1. Nach erfolgreichem Anwenden bleibt der Helper aktiv und startet einen Countdown (Standard 30 Sekunden).
-2. Die App zeigt den Countdown und sendet bei Klick auf „Behalten“ die Nachricht `confirm`.
-3. Läuft die Zeit ab **oder bricht die Pipe ab**, stellt der Helper den gesicherten Zustand wieder her.
+| Ergebnis | Bedeutung |
+|---|---|
+| `RevertedOnRequest` | Benutzer hat zurückgesetzt |
+| `RevertedUnconfirmed` | Keine Bestätigung erhalten |
 
-Der Countdown liegt im Helper, deshalb wirkt der Rollback auch bei einem Absturz der App.
+Der Countdown liegt im Helper, deshalb wirkt der Rollback auch bei einem Absturz der App, und zwar sofort.
 
-Offen für Phase 2: Absturz des Helpers oder Neustart während des Countdowns. Vorgesehen ist ein Journal unter
-`%ProgramData%\IPSwitcher\pending\`, beschreibbar nur für Administratoren. Beim nächsten Start erkennt die App einen
-offenen Eintrag und bietet die Wiederherstellung an. Eine geplante Aufgabe wäre die vollautomatische Variante; sie
-hinterlässt aber eine dauerhafte Systemänderung und soll nur bei echtem Bedarf kommen.
+### Absturz des Helpers oder Neustart von Windows
+
+Die App schreibt vor der Änderung einen Vermerk mit der ID der Sicherung nach `pending.json` und löscht ihn, sobald das
+Ergebnis feststeht. Findet sie beim Start einen Vermerk und weicht der Zustand von der Sicherung ab, bietet sie die
+Wiederherstellung an. Das ursprünglich vorgesehene Journal unter `%ProgramData%` entfällt: Der Helper müsste dafür
+Dateien schreiben. Grenze: In diesem Fall wird nicht automatisch, sondern erst nach Rückfrage zurückgesetzt.
+
+## Stufe 3: Manuelle Wiederherstellung
+
+Der Bereich „Verlauf“ zeigt jede Änderung mit vorheriger und neuer Konfiguration, Ergebnis und Fehlern. Beide Zustände
+lassen sich wiederherstellen. Vorher wird erneut gesichert, eine Wiederherstellung ist also selbst umkehrbar.
+
+- Verlaufseinträge liegen unter `history\`, die neuesten 500 bleiben erhalten.
+- Eine Sicherung ohne Verlaufseintrag gehört zu einer Änderung, die nie zurückgemeldet hat. Sie erscheint mit „Ergebnis unbekannt“.
+- Sicherungen aus Phase 1 enthalten nicht, welche IPv6-Gateways manuell waren. Bei ihnen bleibt IPv6 unverändert.

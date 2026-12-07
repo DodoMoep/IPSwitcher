@@ -42,6 +42,24 @@
       <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Body}">
         <Setter Property="Margin" Value="0,12,0,4" />
       </Style>
+      <DataTemplate x:Key="ProfileText">
+        <DockPanel>
+          <Border Width="4" Margin="0,0,12,0" Background="{Binding Color}" CornerRadius="2" DockPanel.Dock="Left" />
+          <ui:SymbolIcon Margin="0,0,12,0" VerticalAlignment="Center" DockPanel.Dock="Left" FontSize="22" Symbol="{Binding Icon}" />
+          <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource ItemTitle}" Text="{Binding Name}" />
+            <TextBlock Style="{StaticResource Body}" Text="{Binding Summary}" />
+            <TextBlock
+              Style="{StaticResource Secondary}"
+              Text="{Binding Description}"
+              Visibility="{Binding Description, Converter={StaticResource VisibleIf}}" />
+            <TextBlock
+              Style="{StaticResource Secondary}"
+              Text="{Binding Category}"
+              Visibility="{Binding Category, Converter={StaticResource VisibleIf}}" />
+          </StackPanel>
+        </DockPanel>
+      </DataTemplate>
       <!-- Validation messages take up space only if there is one. -->
       <Style x:Key="Issue" TargetType="TextBlock">
         <Setter Property="TextWrapping" Value="Wrap" />

@@ -11,9 +11,9 @@ public sealed record RemoveGatewayStep(GatewayEntry Gateway) : ConfigurationStep
 
 public sealed record AddGatewayStep(GatewayEntry Gateway) : ConfigurationStep;
 
-public sealed record RemoveAddressStep(Ipv4AddressEntry Address) : ConfigurationStep;
+public sealed record RemoveAddressStep(AddressEntry Address) : ConfigurationStep;
 
-public sealed record AddAddressStep(Ipv4AddressEntry Address) : ConfigurationStep;
+public sealed record AddAddressStep(AddressEntry Address) : ConfigurationStep;
 
 /// <param name="Metric">Null selects the automatic metric.</param>
 public sealed record SetInterfaceMetricStep(int? Metric) : ConfigurationStep;

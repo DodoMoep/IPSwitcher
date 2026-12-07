@@ -3,6 +3,9 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- Only for the icon in the notification area, which WPF does not offer. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>IPSwitcher</AssemblyName>
     <RootNamespace>IPSwitcher.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -16,6 +19,14 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="WPF-UI" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Both would clash with the WPF types of the same name. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="IPSwitcher.Tests" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\IPSwitcher.ico" />

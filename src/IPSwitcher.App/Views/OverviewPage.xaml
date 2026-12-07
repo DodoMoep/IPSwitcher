@@ -4,6 +4,20 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   xmlns:l="clr-namespace:IPSwitcher.App.Localization">
+  <Page.Resources>
+    <DataTemplate x:Key="ProfileCard">
+      <ui:Card Margin="0,0,0,6">
+        <DockPanel>
+          <ui:Button
+            Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+            CommandParameter="{Binding}"
+            Content="{l:Loc Common_Apply}"
+            DockPanel.Dock="Right" />
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ProfileText}" Focusable="False" />
+        </DockPanel>
+      </ui:Card>
+    </DataTemplate>
+  </Page.Resources>
   <StackPanel Margin="24,16">
     <DockPanel>
       <ui:Button
@@ -57,29 +71,18 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
+    <TextBlock Margin="0,20,0,10" Style="{StaticResource SectionTitle}" Text="{l:Loc Overview_Favorites}" />
+    <TextBlock
+      Style="{StaticResource Secondary}"
+      Text="{l:Loc Overview_NoFavorites}"
+      Visibility="{Binding FavoriteProfiles, Converter={StaticResource VisibleIf}, ConverterParameter=Not}" />
+    <ItemsControl Focusable="False" ItemTemplate="{StaticResource ProfileCard}" ItemsSource="{Binding FavoriteProfiles}" />
+
     <TextBlock Margin="0,20,0,10" Style="{StaticResource SectionTitle}" Text="{l:Loc Overview_Recent}" />
     <TextBlock
       Style="{StaticResource Secondary}"
       Text="{l:Loc Overview_NoRecent}"
       Visibility="{Binding RecentProfiles, Converter={StaticResource VisibleIf}, ConverterParameter=Not}" />
-    <ItemsControl Focusable="False" ItemsSource="{Binding RecentProfiles}">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate>
-          <ui:Card Margin="0,0,0,6">
-            <DockPanel>
-              <ui:Button
-                Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                CommandParameter="{Binding}"
-                Content="{l:Loc Common_Apply}"
-                DockPanel.Dock="Right" />
-              <StackPanel Margin="0,0,12,0">
-                <TextBlock Style="{StaticResource ItemTitle}" Text="{Binding Name}" />
-                <TextBlock Style="{StaticResource Secondary}" Text="{Binding Summary}" />
-              </StackPanel>
-            </DockPanel>
-          </ui:Card>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
+    <ItemsControl Focusable="False" ItemTemplate="{StaticResource ProfileCard}" ItemsSource="{Binding RecentProfiles}" />
   </StackPanel>
 </Page>

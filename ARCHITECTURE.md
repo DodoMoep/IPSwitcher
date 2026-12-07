@@ -105,7 +105,7 @@ Spalte „Phase“: ab wann das Feld im Code existiert. Spätere Felder sind add
 | `dns.registerAddresses` | leer = unverändert | 1 |
 | `categoryId`, `color`, `icon`, `isFavorite` | | 2 |
 | `ipv6.mode`, `ipv6.addresses[]`, `ipv6.gateway` | `unchanged` · `automatic` · `static` | 2 |
-| `rollback` | global · an · aus, Sekunden | 2 |
+| `confirmation` | `default` · `always` · `never` | 2 |
 | `routes[]` | Ziel, Präfix, Next Hop, Metrik, Persistenz | 3 |
 
 DNS ist bewusst ein eigener Bereich und unabhängig von der IPv4-Konfiguration.
@@ -135,6 +135,14 @@ DNS ist bewusst ein eigener Bereich und unabhängig von der IPv4-Konfiguration.
 - Unlesbare Dateien werden als `*.corrupt-<Zeit>` aufbewahrt, nicht gelöscht.
 - Geschrieben wird atomar: temporäre Datei im selben Verzeichnis, Flush auf Datenträger, Umbenennen.
 
+Dieses Format haben auch Exportdateien. Ihre Daten tragen zusätzlich die Kennung `IPSwitcher.Export`.
+
+| Datei | Inhalt |
+|---|---|
+| `profiles.json`, `categories.json`, `settings.json` | Benutzerdaten |
+| `pending.json` | Vermerk über eine unbestätigte Änderung |
+| `backups\`, `history\` | je Sicherung bzw. Änderung eine Datei |
+
 ### Identität eines Netzwerkinterfaces
 
 Gespeichert werden Interface-GUID, permanente MAC-Adresse, Beschreibung und Anzeigename. Beim Auflösen gilt:
@@ -157,3 +165,6 @@ Der Interface-Index wird erst unmittelbar vor einer Operation aus der GUID ermit
 | E5 | Core liefert Codes, keine Texte | Oberfläche ist zweisprachig; Texte liegen nur in `IPSwitcher.App`. |
 | E6 | Adressen sind von Anfang an Listen | Ein Adapter kann bereits mehrere Adressen haben. Sicherung und „als Profil speichern“ dürfen keine verlieren. |
 | E7 | Sprachwechsel wirkt nach Neustart | Spart einen eigenen Mechanismus für Live-Umschaltung. |
+| E8 | `AddIPAddress` für IPv4-Adressen neben DHCP | `New-NetIPAddress` schaltet DHCP ab, siehe [NETWORK_CONFIGURATION.md](docs/NETWORK_CONFIGURATION.md). |
+| E9 | Tray-Symbol über Windows Forms | WPF bietet keines. Windows Forms gehört zur .NET-Desktop-Laufzeit, es kommt kein Paket hinzu. |
+| E10 | SDK über `global.json` auf .NET 10 festgelegt | Sonst würde stillschweigend ein neueres installiertes SDK benutzt. |

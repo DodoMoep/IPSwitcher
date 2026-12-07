@@ -6,21 +6,44 @@
   xmlns:l="clr-namespace:IPSwitcher.App.Localization">
   <StackPanel Margin="24,16">
     <DockPanel>
-      <ui:Button
-        VerticalAlignment="Top"
-        Appearance="Primary"
-        Command="{Binding CreateCommand}"
-        Content="{l:Loc Profiles_New}"
-        DockPanel.Dock="Right"
-        Icon="{ui:SymbolIcon Add24}" />
+      <StackPanel VerticalAlignment="Top" DockPanel.Dock="Right" Orientation="Horizontal">
+        <ui:Button Command="{Binding ImportCommand}" Content="{l:Loc Common_Import}" />
+        <ui:Button Margin="8,0,0,0" Command="{Binding ExportCommand}" Content="{l:Loc Common_Export}" />
+        <ui:Button
+          Margin="8,0,0,0"
+          Appearance="Primary"
+          Command="{Binding CreateCommand}"
+          Content="{l:Loc Profiles_New}"
+          Icon="{ui:SymbolIcon Add24}" />
+      </StackPanel>
       <TextBlock Style="{StaticResource PageTitle}" Text="{l:Loc Nav_Profiles}" />
     </DockPanel>
     <ui:TextBox
-      Margin="0,0,0,12"
+      Margin="0,0,0,8"
       AutomationProperties.Name="{l:Loc Profiles_Search}"
       Icon="{ui:SymbolIcon Search24}"
       PlaceholderText="{l:Loc Profiles_Search}"
       Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+    <WrapPanel Margin="0,0,0,8">
+      <ComboBox
+        Width="220"
+        Margin="0,0,8,4"
+        AutomationProperties.Name="{l:Loc Profiles_Filter}"
+        DisplayMemberPath="Text"
+        ItemsSource="{Binding Filters}"
+        SelectedItem="{Binding Filter}"
+        ToolTip="{l:Loc Profiles_Filter}" />
+      <ComboBox
+        Width="180"
+        Margin="0,0,12,4"
+        AutomationProperties.Name="{l:Loc Profiles_Sort}"
+        DisplayMemberPath="Text"
+        ItemsSource="{Binding Sorts}"
+        SelectedValue="{Binding Sort}"
+        SelectedValuePath="Value"
+        ToolTip="{l:Loc Profiles_Sort}" />
+      <CheckBox Content="{l:Loc Profiles_FavoritesOnly}" IsChecked="{Binding FavoritesOnly}" />
+    </WrapPanel>
     <TextBlock
       Style="{StaticResource Secondary}"
       Text="{Binding EmptyText}"
@@ -39,6 +62,12 @@
                   </Style>
                 </StackPanel.Resources>
                 <ui:Button
+                  AutomationProperties.Name="{Binding FavoriteText}"
+                  Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  ToolTip="{Binding FavoriteText}">
+                  <ui:SymbolIcon Filled="{Binding IsFavorite}" Symbol="Star24" />
+                </ui:Button>
+                <ui:Button
                   Appearance="Primary"
                   Command="{Binding DataContext.ApplyCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                   Content="{l:Loc Common_Apply}" />
@@ -53,19 +82,17 @@
                   Icon="{ui:SymbolIcon Copy24}"
                   ToolTip="{l:Loc Common_Duplicate}" />
                 <ui:Button
+                  AutomationProperties.Name="{l:Loc Common_Export}"
+                  Command="{Binding DataContext.ExportProfileCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  Icon="{ui:SymbolIcon ArrowExportUp24}"
+                  ToolTip="{l:Loc Common_Export}" />
+                <ui:Button
                   AutomationProperties.Name="{l:Loc Common_Delete}"
                   Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                   Icon="{ui:SymbolIcon Delete24}"
                   ToolTip="{l:Loc Common_Delete}" />
               </StackPanel>
-              <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource ItemTitle}" Text="{Binding Name}" />
-                <TextBlock Style="{StaticResource Body}" Text="{Binding Summary}" />
-                <TextBlock
-                  Style="{StaticResource Secondary}"
-                  Text="{Binding Description}"
-                  Visibility="{Binding Description, Converter={StaticResource VisibleIf}}" />
-              </StackPanel>
+              <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ProfileText}" Focusable="False" />
             </DockPanel>
           </ui:Card>
         </DataTemplate>

@@ -12,6 +12,7 @@ namespace IPSwitcher.Infrastructure.Network;
 public sealed class WindowsNetworkWriter : INetworkWriter
 {
     private const string Ipv4DefaultRoute = "0.0.0.0/0";
+    private const string Ipv6DefaultRoute = "::/0";
     private const int AddAttempts = 6;
 
     private static readonly TimeSpan _retryDelay = TimeSpan.FromMilliseconds(300);
@@ -55,7 +56,7 @@ public sealed class WindowsNetworkWriter : INetworkWriter
                 break;
             case AddGatewayStep add:
                 RemoveGateway(session, index, add.Gateway.NextHop);
-                AddRoute(session, index, Ipv4DefaultRoute, add.Gateway.NextHop, add.Gateway.Metric);
+                AddRoute(session, index, add.Gateway.IsIpv6 ? Ipv6DefaultRoute : Ipv4DefaultRoute, add.Gateway.NextHop, add.Gateway.Metric);
                 break;
             default:
                 throw new NotSupportedException($"Unknown step {step.GetType().Name}.");
@@ -106,9 +107,7 @@ public sealed class WindowsNetworkWriter : INetworkWriter
 
     private static void ModifyIpv4Interface(CimSession session, uint index, params (string Property, object Value)[] changes)
     {
-        var instance = session.Enumerate(CimAccess.InterfaceClass)
-            .FirstOrDefault(i => i.GetInterfaceIndex() == index && i.GetNumber("AddressFamily") == CimAccess.FamilyIpv4)
-            ?? throw new InvalidOperationException("IPv4 is not available on the interface.");
+        var instance = GetIpv4Interface(session, index);
         foreach (var (property, value) in changes)
         {
             instance.CimInstanceProperties[property].Value = value;
@@ -117,8 +116,21 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         session.ModifyInstance(CimAccess.Namespace, instance);
     }
 
-    private static async Task AddAddressAsync(CimSession session, uint index, Ipv4AddressEntry entry)
+    private static CimInstance GetIpv4Interface(CimSession session, uint index) =>
+        session.Enumerate(CimAccess.InterfaceClass)
+            .FirstOrDefault(i => i.GetInterfaceIndex() == index && i.GetNumber("AddressFamily") == CimAccess.FamilyIpv4)
+        ?? throw new InvalidOperationException("IPv4 is not available on the interface.");
+
+    private static async Task AddAddressAsync(CimSession session, uint index, AddressEntry entry)
     {
+        // MSFT_NetIPAddress.Create silently switches DHCP off, regardless of the store.
+        if (!entry.IsIpv6 && GetIpv4Interface(session, index).GetNumber("Dhcp") == 1)
+        {
+            RemoveAddress(session, index, entry.Address);
+            TemporaryAddress.Add(index, entry);
+            return;
+        }
+
         for (var attempt = 1; ; attempt++)
         {
             // A DHCP lease with the same address can linger for a moment after DHCP was switched off.
@@ -129,7 +141,7 @@ public sealed class WindowsNetworkWriter : INetworkWriter
                 {
                     CimMethodParameter.Create("InterfaceIndex", index, CimType.UInt32, CimFlags.In),
                     CimMethodParameter.Create("IPAddress", entry.Address, CimType.String, CimFlags.In),
-                    CimMethodParameter.Create("AddressFamily", CimAccess.FamilyIpv4, CimType.UInt16, CimFlags.In),
+                    CimMethodParameter.Create("AddressFamily", FamilyOf(entry.IsIpv6), CimType.UInt16, CimFlags.In),
                     CimMethodParameter.Create("PrefixLength", (byte)entry.PrefixLength, CimType.UInt8, CimFlags.In),
                     CimMethodParameter.Create("SkipAsSource", entry.SkipAsSource, CimType.Boolean, CimFlags.In),
                 };
@@ -149,7 +161,7 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         {
             CimMethodParameter.Create("InterfaceIndex", index, CimType.UInt32, CimFlags.In),
             CimMethodParameter.Create("DestinationPrefix", destination, CimType.String, CimFlags.In),
-            CimMethodParameter.Create("AddressFamily", CimAccess.FamilyIpv4, CimType.UInt16, CimFlags.In),
+            CimMethodParameter.Create("AddressFamily", FamilyOf(nextHop.Contains(':')), CimType.UInt16, CimFlags.In),
             CimMethodParameter.Create("NextHop", nextHop, CimType.String, CimFlags.In),
         };
         if (metric is { } value)
@@ -160,12 +172,15 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         Check(session.InvokeMethod(CimAccess.Namespace, CimAccess.RouteClass, "Create", parameters));
     }
 
+    private static ushort FamilyOf(bool ipv6) => ipv6 ? CimAccess.FamilyIpv6 : CimAccess.FamilyIpv4;
+
+    /// <summary>Windows appends the scope ID to link-local addresses.</summary>
     private static void RemoveAddress(CimSession session, uint index, string address) =>
-        Delete(session, CimAccess.AddressClass, i => i.GetInterfaceIndex() == index && i.GetString("IPAddress") == address);
+        Delete(session, CimAccess.AddressClass, i => i.GetInterfaceIndex() == index && i.GetString("IPAddress")?.Split('%')[0] == address);
 
     private static void RemoveGateway(CimSession session, uint index, string nextHop) =>
         Delete(session, CimAccess.RouteClass, i => i.GetInterfaceIndex() == index
-            && i.GetString("DestinationPrefix") == Ipv4DefaultRoute
+            && i.GetString("DestinationPrefix") is Ipv4DefaultRoute or Ipv6DefaultRoute
             && i.GetString("NextHop") == nextHop);
 
     /// <summary>

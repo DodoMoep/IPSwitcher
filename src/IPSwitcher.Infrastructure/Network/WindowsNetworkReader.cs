@@ -131,7 +131,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
             DhcpEnabled = dhcp,
             StaticAddresses = [.. active.Concat(persistent)
                 .Where(a => Ipv4.TryParse(a.GetString("IPAddress"), out _))
-                .Select(a => new Ipv4AddressEntry(a.GetString("IPAddress")!, (int)(a.GetNumber("PrefixLength") ?? 32))
+                .Select(a => new AddressEntry(a.GetString("IPAddress")!, (int)(a.GetNumber("PrefixLength") ?? 32))
                 {
                     SkipAsSource = a.GetBoolean("SkipAsSource"),
                 })
@@ -146,7 +146,11 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
     {
         DhcpEnabled = ipv6.GetNumber("Dhcp") == 1,
         Addresses = [.. OfFamily(data.Addresses[index], CimAccess.FamilyIpv6)
-            .Select(a => new Ipv6AddressEntry(a.GetString("IPAddress") ?? string.Empty, (int)(a.GetNumber("PrefixLength") ?? 128), GetOrigin(a)))],
+            .Select(a => new Ipv6AddressEntry(a.GetString("IPAddress") ?? string.Empty, (int)(a.GetNumber("PrefixLength") ?? 128), GetOrigin(a)))
+            .Concat(OfFamily(data.PersistentAddresses[index], CimAccess.FamilyIpv6)
+                .Select(a => new Ipv6AddressEntry(a.GetString("IPAddress") ?? string.Empty, (int)(a.GetNumber("PrefixLength") ?? 128), AddressOrigin.Manual)))
+            .DistinctBy(a => a.Address.Split('%')[0])],
+        StaticGateways = [.. Gateways(data.PersistentRoutes[index], Ipv6DefaultRoute).DistinctBy(g => g.NextHop)],
         Gateways = [.. Gateways(data.Routes[index].Concat(data.PersistentRoutes[index]), Ipv6DefaultRoute).DistinctBy(g => g.NextHop)],
         InterfaceMetric = (int)(ipv6.GetNumber("InterfaceMetric") ?? 0),
         AutomaticMetric = ipv6.GetNumber("AutomaticMetric") != 0,

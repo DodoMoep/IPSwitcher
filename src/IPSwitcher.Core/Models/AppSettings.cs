@@ -14,8 +14,19 @@ public enum AppLanguage
     English,
 }
 
+public enum ProfileSort
+{
+    Name,
+    LastUsed,
+    Modified,
+}
+
 public sealed record AppSettings
 {
+    public const int MinConfirmationSeconds = 10;
+
+    public const int MaxConfirmationSeconds = 300;
+
     public AppTheme Theme { get; init; }
 
     public AppLanguage Language { get; init; }
@@ -24,4 +35,14 @@ public sealed record AppSettings
 
     /// <summary>Disabled adapters and adapters whose hardware is missing.</summary>
     public bool ShowInactiveAdapters { get; init; }
+
+    public ProfileSort ProfileSort { get; init; }
+
+    /// <summary>Undo a change unless it is confirmed in time.</summary>
+    public bool ConfirmChanges { get; init; }
+
+    public int ConfirmationSeconds { get; init; } = 30;
+
+    /// <summary>Closing the window keeps the app running in the notification area.</summary>
+    public bool CloseToTray { get; init; }
 }

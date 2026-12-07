@@ -22,7 +22,17 @@ public class ProfileEditorViewModelTests
             },
             Dns = new DnsSettings { Mode = DnsMode.Manual, Servers = ["1.1.1.1", "2001:db8::1"], Suffix = "a.local", RegisterAddresses = false },
         };
-        var editor = ProfileEditorViewModel.ForProfile(profile, isNew: false, []);
+        var category = new ProfileCategory { Name = "Customers" };
+        profile = profile with
+        {
+            CategoryId = category.Id,
+            Color = ProfileColor.Green,
+            Icon = ProfileIcon.Router,
+            IsFavorite = true,
+            Confirmation = ConfirmationMode.Always,
+            Ipv6 = new Ipv6Settings { Mode = Ipv6Mode.Static, Addresses = [new("2001:db8::10", 64)], Gateway = "fe80::1" },
+        };
+        var editor = ProfileEditorViewModel.ForProfile(profile, isNew: false, [], [category]);
 
         Assert.True(editor.CanAccept);
         Assert.Equivalent(profile, editor.ToProfile(), strict: true);

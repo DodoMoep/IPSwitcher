@@ -13,12 +13,23 @@ public interface IDocumentStore<T>
     Task SaveAsync(T value, CancellationToken cancellationToken = default);
 }
 
-public interface IBackupStore
+/// <summary>A growing collection of records of which only the newest are kept.</summary>
+public interface IRecordStore<T>
 {
     /// <summary>Newest first. Unreadable files are skipped.</summary>
-    Task<IReadOnlyList<ConfigurationBackup>> LoadAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<T>> LoadAllAsync(CancellationToken cancellationToken = default);
 
-    Task SaveAsync(ConfigurationBackup backup, CancellationToken cancellationToken = default);
+    Task SaveAsync(T record, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Reads and writes files for exchanging profiles.</summary>
+public interface IPackageFile
+{
+    /// <exception cref="InvalidDataException">The file is not an IPSwitcher export or is damaged.</exception>
+    /// <exception cref="NewerSchemaException">The file was written by a newer version.</exception>
+    Task<ExportPackage> ReadAsync(string path, CancellationToken cancellationToken = default);
+
+    Task WriteAsync(string path, ExportPackage package, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The file was written by a newer version and must not be overwritten.</summary>

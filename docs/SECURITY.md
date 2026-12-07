@@ -6,13 +6,13 @@
 - Nur `IPSwitcher.ElevatedHelper.exe` verlangt Administratorrechte, jeweils für **eine** Operation.
 - Der Helper kennt eine feste Liste typisierter Operationen. Er startet keine Prozesse, führt keine Skripte aus
   und nimmt keine Befehle, Pfade oder Klassennamen entgegen.
-- Keine Telemetrie. Phase 1 stellt keinerlei Internetverbindung her.
+- Keine Telemetrie. Bisher stellt IPSwitcher keinerlei Internetverbindung her.
 
 ## Operationen des Helpers
 
 | Anforderung | Parameter |
 |---|---|
-| `applyConfiguration` | Interface-GUID, Zielzustand (Adressen, Gateways, Metrik, DNS, Routen) |
+| `applyConfiguration` | Interface-GUID, Zielzustand (Adressen, Gateways, Metrik, DNS, Routen), Bestätigungszeit |
 | `setAdapterState` | Interface-GUID, ein/aus |
 | `renameAdapter` | Interface-GUID, neuer Name |
 | `renewDhcpLease` | Interface-GUID |
@@ -34,6 +34,10 @@ IPSwitcher.exe                                   ElevatedHelper
                                                   Prozessende
 ```
 
+Mit Bestätigungszeit wartet der Helper nach dem Anwenden auf `changeConfirmation` und setzt sonst zurück, siehe
+[RECOVERY.md](RECOVERY.md). Nur in diesem Fall läuft er bis zu fünf Minuten weiter. Er nimmt dabei ausschließlich diese
+eine Nachricht an.
+
 ## Maßnahmen
 
 | Risiko | Maßnahme |
@@ -44,6 +48,7 @@ IPSwitcher.exe                                   ElevatedHelper
 | Manipulierte oder fehlerhafte Anforderung | Geschlossene Menge von Nachrichtentypen, unbekannte Felder werden abgelehnt, Größenlimit, vollständige Validierung im Helper |
 | Einschleusen von Befehlen | Es gibt keinen Befehlstext. Werte gehen als typisierte Parameter an CIM bzw. iphlpapi |
 | Erhöhter Schreibzugriff auf Benutzerverzeichnisse | Der Helper schreibt keine Dateien |
+| Manipulierte Importdatei | Reine Daten mit fester Kennung und Größenlimit; jedes Profil wird wie eine Eingabe geprüft, ungültige werden ausgelassen |
 | Hängender Helper | Zeitlimits für Verbindung und jede erwartete Nachricht |
 
 Die Pipe-Berechtigung schließt Administratoren ein, weil in Firmenumgebungen oft ein *anderes*
@@ -60,4 +65,6 @@ Administratorkonto im UAC-Dialog angegeben wird. Der Helper läuft dann unter di
 ## Gespeicherte Daten
 
 Profile, Sicherungen und Protokolle liegen unverschlüsselt unter `%LOCALAPPDATA%\IPSwitcher\`. Sie enthalten IP- und
-MAC-Adressen und damit gegebenenfalls Informationen über Kundennetze, aber keine Zugangsdaten.
+MAC-Adressen und damit gegebenenfalls Informationen über Kundennetze, aber keine Zugangsdaten. Exportdateien enthalten dieselben Angaben, einschließlich des bevorzugten Interfaces.
+
+Der Autostart ist ein Eintrag unter `HKEY_CURRENT_USER\...\Run` und startet die App ohne Administratorrechte.

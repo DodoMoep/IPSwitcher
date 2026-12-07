@@ -15,6 +15,9 @@ public sealed class WriterTests : IAsyncLifetime
         Ipv4Mode = Ipv4Mode.Static,
         Addresses = [new("192.0.2.10", 24), new("198.51.100.10", 25)],
         Gateways = [new("192.0.2.1", 50)],
+        Ipv6Mode = Ipv6Mode.Static,
+        Ipv6Addresses = [new("2001:db8::10", 64), new("fe80::abcd", 64)],
+        Ipv6Gateways = [new("fe80::1", 50)],
         InterfaceMetric = new(MetricMode.Manual, 42),
         DnsIpv4Servers = ["192.0.2.53", "192.0.2.54"],
         DnsIpv6Servers = ["2001:db8::53"],
@@ -69,6 +72,36 @@ public sealed class WriterTests : IAsyncLifetime
         var adapter = await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken);
         Assert.Contains(adapter!.Ipv4Addresses, a => a.Origin == AddressOrigin.Dhcp);
         Assert.NotEmpty(adapter.Ipv4Gateways);
+    }
+
+    [Fact]
+    public async Task Adds_and_removes_an_address_without_touching_dhcp()
+    {
+        Assert.SkipUnless(_hasDhcpServer, "The interface had no DHCP lease to begin with.");
+        await AssertAppliedAsync(InterfaceTarget.Dhcp());
+        var before = await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken);
+        AddressEntry extra = new("192.0.2.77", 24);
+
+        await AssertAppliedAsync(new InterfaceTarget { AddedAddresses = [extra, new("2001:db8::77", 64)] });
+        var during = await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken);
+        Assert.True(during!.Configuration!.Ipv4.DhcpEnabled);
+        Assert.Contains(extra, during.Configuration.Ipv4.StaticAddresses);
+        Assert.Equal(before!.Ipv4Gateways, during.Ipv4Gateways);
+        Assert.Contains(before.Ipv4Addresses.Single(a => a.Origin == AddressOrigin.Dhcp), during.Ipv4Addresses);
+
+        await AssertAppliedAsync(new InterfaceTarget { RemovedAddresses = [extra, new("2001:db8::77", 64)] });
+        var after = await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken);
+        Assert.Equal(before.Ipv4Addresses, after!.Ipv4Addresses);
+        Assert.Empty(after.Configuration!.Ipv6!.StaticAddresses);
+    }
+
+    [Fact]
+    public async Task An_additional_address_does_not_affect_a_static_configuration()
+    {
+        await AssertAppliedAsync(_static);
+        await AssertAppliedAsync(new InterfaceTarget { AddedAddresses = [new("203.0.113.9", 28)] });
+        await AssertAppliedAsync(new InterfaceTarget { RemovedAddresses = [new("203.0.113.9", 28)] });
+        await AssertStateAsync(_static);
     }
 
     [Fact]
@@ -146,6 +179,11 @@ public sealed class WriterTests : IAsyncLifetime
     {
         var result = await ApplyAsync(target);
         Assert.True(result.IsSuccess, $"{result.Status} {result.Error} {result.ErrorDetail}\n{string.Join('\n', result.Log)}");
+        await AssertStateAsync(target);
+    }
+
+    private async Task AssertStateAsync(InterfaceTarget target)
+    {
         var adapter = await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken);
         Assert.Empty(ConfigurationPlanner.Plan(adapter!.Configuration!, target));
     }

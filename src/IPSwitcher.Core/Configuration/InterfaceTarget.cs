@@ -12,11 +12,27 @@ public sealed record InterfaceTarget
 {
     public Ipv4Mode Ipv4Mode { get; init; }
 
-    public IReadOnlyList<Ipv4AddressEntry> Addresses { get; init; } = [];
+    public IReadOnlyList<AddressEntry> Addresses { get; init; } = [];
 
     public IReadOnlyList<GatewayEntry> Gateways { get; init; } = [];
 
     public MetricSetting InterfaceMetric { get; init; } = MetricSetting.Unchanged;
+
+    /// <summary>Automatic and Static both make the manual addresses and gateways match the lists exactly.</summary>
+    public Ipv6Mode Ipv6Mode { get; init; }
+
+    public IReadOnlyList<AddressEntry> Ipv6Addresses { get; init; } = [];
+
+    public IReadOnlyList<GatewayEntry> Ipv6Gateways { get; init; } = [];
+
+    /// <summary>
+    /// Addresses of either family to add to whatever is configured. Only valid while both modes are Unchanged;
+    /// <see cref="Resolve"/> turns them into a complete target.
+    /// </summary>
+    public IReadOnlyList<AddressEntry> AddedAddresses { get; init; } = [];
+
+    /// <inheritdoc cref="AddedAddresses"/>
+    public IReadOnlyList<AddressEntry> RemovedAddresses { get; init; } = [];
 
     /// <summary>Null leaves the servers unchanged, an empty list obtains them automatically.</summary>
     public IReadOnlyList<string>? DnsIpv4Servers { get; init; }
@@ -40,21 +56,37 @@ public sealed record InterfaceTarget
         DnsIpv6Servers = [],
     };
 
-    public static InterfaceTarget FromSettings(Ipv4Settings ipv4, DnsSettings dns)
+    public static InterfaceTarget FromSettings(Ipv4Settings ipv4, DnsSettings dns, Ipv6Settings? ipv6 = null)
     {
         var isStatic = ipv4.Mode == Ipv4Mode.Static;
+        var isStaticIpv6 = ipv6?.Mode == Ipv6Mode.Static;
         return new InterfaceTarget
         {
             Ipv4Mode = ipv4.Mode,
             Addresses = isStatic ? ipv4.Addresses : [],
             Gateways = isStatic && !string.IsNullOrEmpty(ipv4.Gateway) ? [new GatewayEntry(ipv4.Gateway, ipv4.GatewayMetric)] : [],
             InterfaceMetric = ipv4.InterfaceMetric,
+            Ipv6Mode = ipv6?.Mode ?? Ipv6Mode.Unchanged,
+            Ipv6Addresses = isStaticIpv6 ? Normalize(ipv6!.Addresses) : [],
+            Ipv6Gateways = isStaticIpv6 && !string.IsNullOrEmpty(ipv6!.Gateway) ? [new GatewayEntry(Normalize(ipv6.Gateway))] : [],
             DnsIpv4Servers = ServersOf(dns, ipv6: false),
             DnsIpv6Servers = ServersOf(dns, ipv6: true),
             DnsSuffix = dns.Suffix,
             RegisterAddresses = dns.RegisterAddresses,
         };
     }
+
+    public static InterfaceTarget FromProfile(NetworkProfile profile) => FromSettings(profile.Ipv4, profile.Dns, profile.Ipv6);
+
+    public static InterfaceTarget AddAddressesOf(NetworkProfile profile) => new() { AddedAddresses = StaticAddressesOf(profile) };
+
+    public static InterfaceTarget RemoveAddressesOf(NetworkProfile profile) => new() { RemovedAddresses = StaticAddressesOf(profile) };
+
+    public static IReadOnlyList<AddressEntry> StaticAddressesOf(NetworkProfile profile) =>
+    [
+        .. profile.Ipv4.Mode == Ipv4Mode.Static ? profile.Ipv4.Addresses : [],
+        .. profile.Ipv6.Mode == Ipv6Mode.Static ? Normalize(profile.Ipv6.Addresses) : [],
+    ];
 
     public static InterfaceTarget FromSnapshot(InterfaceSnapshot snapshot) => new()
     {
@@ -64,12 +96,65 @@ public sealed record InterfaceTarget
         InterfaceMetric = snapshot.Ipv4.AutomaticMetric
             ? new MetricSetting(MetricMode.Automatic)
             : new MetricSetting(MetricMode.Manual, snapshot.Ipv4.InterfaceMetric),
+        Ipv6Mode = snapshot.Ipv6 switch
+        {
+            null or { StaticGateways: null } => Ipv6Mode.Unchanged,
+            { StaticGateways.Count: 0, StaticAddresses.Count: 0 } => Ipv6Mode.Automatic,
+            _ => Ipv6Mode.Static,
+        },
+        Ipv6Addresses = snapshot.Ipv6?.StaticGateways is null ? [] : snapshot.Ipv6.StaticAddresses,
+        Ipv6Gateways = snapshot.Ipv6?.StaticGateways ?? [],
         DnsIpv4Servers = snapshot.Dns.StaticIpv4Servers,
         DnsIpv6Servers = snapshot.Dns.StaticIpv6Servers,
         DnsSuffix = snapshot.Dns.Suffix,
         RegisterAddresses = snapshot.Dns.RegisterAddresses,
         StaticRoutes = snapshot.StaticRoutes,
     };
+
+    /// <summary>
+    /// Expresses added and removed addresses as the complete desired state. DHCP, gateways and all other addresses
+    /// thereby become part of the verification: if Windows drops one of them, the change counts as failed.
+    /// </summary>
+    public InterfaceTarget Resolve(InterfaceSnapshot current)
+    {
+        if (AddedAddresses.Count == 0 && RemovedAddresses.Count == 0)
+        {
+            return this;
+        }
+
+        var result = this with { AddedAddresses = [], RemovedAddresses = [] };
+        var changes = AddedAddresses.Concat(RemovedAddresses).ToList();
+        if (changes.Any(a => !a.IsIpv6))
+        {
+            result = result with
+            {
+                Ipv4Mode = current.Ipv4.DhcpEnabled ? Ipv4Mode.Dhcp : Ipv4Mode.Static,
+                Addresses = Merge(current.Ipv4.StaticAddresses, ipv6: false),
+                Gateways = current.Ipv4.Gateways,
+            };
+        }
+
+        if (changes.Any(a => a.IsIpv6))
+        {
+            result = result with
+            {
+                Ipv6Mode = Ipv6Mode.Static,
+                Ipv6Addresses = Merge(current.Ipv6?.StaticAddresses ?? [], ipv6: true),
+                Ipv6Gateways = current.Ipv6?.StaticGateways ?? [],
+            };
+        }
+
+        return result;
+
+        List<AddressEntry> Merge(IReadOnlyList<AddressEntry> existing, bool ipv6)
+        {
+            var kept = existing.Where(e => !RemovedAddresses.Any(r => r.Address == e.Address && r.PrefixLength == e.PrefixLength)).ToList();
+
+            // An address that is already there stays as it is, even with a different prefix.
+            kept.AddRange(AddedAddresses.Where(a => a.IsIpv6 == ipv6 && existing.All(e => e.Address != a.Address)));
+            return kept;
+        }
+    }
 
     /// <summary>
     /// Validation as performed by the helper. It is more lenient than that of a profile, because every state
@@ -98,12 +183,45 @@ public sealed record InterfaceTarget
             issues.AddRange(ConfigurationRules.Metric(InterfaceMetric.Value ?? 0, ValidationField.InterfaceMetric, 1, int.MaxValue));
         }
 
+        issues.AddRange(ConfigurationRules.Ipv6Addresses(Ipv6Addresses));
+        if (Ipv6Gateways.Count > 16)
+        {
+            issues.Add(new(ValidationCode.TooManyEntries, ValidationField.Ipv6Gateway));
+        }
+
+        foreach (var gateway in Ipv6Gateways)
+        {
+            if (gateway.NextHop != "::")
+            {
+                issues.AddRange(ConfigurationRules.Ipv6Gateway(gateway.NextHop, Ipv6Addresses));
+            }
+
+            issues.AddRange(ConfigurationRules.Metric(gateway.Metric, ValidationField.Ipv6Gateway, 0, ushort.MaxValue));
+        }
+
+        foreach (var list in new[] { AddedAddresses, RemovedAddresses })
+        {
+            issues.AddRange(ConfigurationRules.Addresses([.. list.Where(a => !a.IsIpv6)]));
+            issues.AddRange(ConfigurationRules.Ipv6Addresses([.. list.Where(a => a.IsIpv6)]));
+        }
+
+        if (AddedAddresses.Count + RemovedAddresses.Count > 0 && (Ipv4Mode != Ipv4Mode.Unchanged || Ipv6Mode != Ipv6Mode.Unchanged))
+        {
+            issues.Add(new(ValidationCode.ConflictingModes, ValidationField.General));
+        }
+
         issues.AddRange(ValidateServers(DnsIpv4Servers ?? [], ipv6: false));
         issues.AddRange(ValidateServers(DnsIpv6Servers ?? [], ipv6: true));
         issues.AddRange(ConfigurationRules.DnsSuffix(DnsSuffix));
         issues.AddRange(ConfigurationRules.Routes(StaticRoutes));
         return issues;
     }
+
+    private static List<AddressEntry> Normalize(IReadOnlyList<AddressEntry> addresses) =>
+        [.. addresses.Select(a => a with { Address = Normalize(a.Address) })];
+
+    /// <summary>Windows reports the canonical form; anything else would never compare equal. Invalid text is left to validation.</summary>
+    private static string Normalize(string address) => AnyIpAddress.TryNormalize(address, out var normalized, out _) ? normalized : address;
 
     private static List<string>? ServersOf(DnsSettings dns, bool ipv6)
     {

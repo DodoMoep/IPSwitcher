@@ -6,6 +6,8 @@ public static class ProfileValidator
 {
     public const int MaxNameLength = 100;
 
+    public const int MaxDescriptionLength = 2000;
+
     /// <summary>The range Windows offers in its own dialogs.</summary>
     public const int MaxMetric = 9999;
 
@@ -21,12 +23,18 @@ public static class ProfileValidator
             issues.Add(new(ValidationCode.NameTooLong, ValidationField.Name));
         }
 
-        issues.AddRange(ValidateSettings(profile.Ipv4, profile.Dns));
+        if (profile.Description.Length > MaxDescriptionLength)
+        {
+            issues.Add(new(ValidationCode.DescriptionTooLong, ValidationField.Description));
+        }
+
+        issues.AddRange(ValidateSettings(profile.Ipv4, profile.Dns, profile.Ipv6));
         return issues;
     }
 
-    public static IReadOnlyList<ValidationIssue> ValidateSettings(Ipv4Settings ipv4, DnsSettings dns)
+    public static IReadOnlyList<ValidationIssue> ValidateSettings(Ipv4Settings ipv4, DnsSettings dns, Ipv6Settings? ipv6 = null)
     {
+        ipv6 ??= new Ipv6Settings();
         var issues = new List<ValidationIssue>();
         if (ipv4.Mode == Ipv4Mode.Static)
         {
@@ -48,6 +56,20 @@ public static class ProfileValidator
             issues.AddRange(ConfigurationRules.Metric(ipv4.InterfaceMetric.Value ?? 0, ValidationField.InterfaceMetric, 1, MaxMetric));
         }
 
+        if (ipv6.Mode == Ipv6Mode.Static)
+        {
+            if (ipv6.Addresses.Count == 0)
+            {
+                issues.Add(new(ValidationCode.AddressRequired, ValidationField.Ipv6Addresses));
+            }
+
+            issues.AddRange(ConfigurationRules.Ipv6Addresses(ipv6.Addresses));
+            if (!string.IsNullOrEmpty(ipv6.Gateway))
+            {
+                issues.AddRange(ConfigurationRules.Ipv6Gateway(ipv6.Gateway, ipv6.Addresses));
+            }
+        }
+
         if (dns.Mode == DnsMode.Manual)
         {
             if (dns.Servers.Count == 0)
@@ -60,7 +82,7 @@ public static class ProfileValidator
 
         issues.AddRange(ConfigurationRules.DnsSuffix(dns.Suffix));
 
-        if (ipv4.Mode == Ipv4Mode.Unchanged && ipv4.InterfaceMetric.Mode == MetricMode.Unchanged
+        if (ipv4.Mode == Ipv4Mode.Unchanged && ipv6.Mode == Ipv6Mode.Unchanged && ipv4.InterfaceMetric.Mode == MetricMode.Unchanged
             && dns is { Mode: DnsMode.Unchanged, Suffix: null, RegisterAddresses: null })
         {
             issues.Add(new(ValidationCode.NothingConfigured, ValidationField.General, Severity: ValidationSeverity.Warning));

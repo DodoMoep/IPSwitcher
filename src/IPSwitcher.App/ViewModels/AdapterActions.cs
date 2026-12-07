@@ -9,7 +9,7 @@ using IPSwitcher.Core.Validation;
 namespace IPSwitcher.App.ViewModels;
 
 /// <summary>Actions on an adapter that are offered in several places.</summary>
-public sealed class AdapterActions(ChangeService changes, ProfileService profiles, INetworkMonitor monitor, IUserInterface ui)
+public sealed class AdapterActions(ChangeService changes, ProfileService profiles, CategoryService categories, INetworkMonitor monitor, IUserInterface ui)
 {
     public void ApplyProfile(AdapterItem item) => ui.ShowApply(null, item.Adapter.Id);
 
@@ -27,7 +27,7 @@ public sealed class AdapterActions(ChangeService changes, ProfileService profile
         if (ui.ShowEditor(editor))
         {
             var edited = editor.ToProfile();
-            ui.ShowApply(new ChangeRequest(InterfaceTarget.FromSettings(edited.Ipv4, edited.Dns), ChangeReason.ManualChange), item.Adapter.Id);
+            ui.ShowApply(new ChangeRequest(InterfaceTarget.FromProfile(edited), ChangeReason.ManualChange), item.Adapter.Id);
         }
     }
 
@@ -38,22 +38,22 @@ public sealed class AdapterActions(ChangeService changes, ProfileService profile
             return;
         }
 
-        var editor = ProfileEditorViewModel.ForProfile(profiles.CreateFrom(configuration), isNew: true, monitor.Adapters);
+        var editor = ProfileEditorViewModel.ForProfile(profiles.CreateFrom(configuration), isNew: true, monitor.Adapters, categories.Categories);
         if (ui.ShowEditor(editor))
         {
             await profiles.SaveAsync(editor.ToProfile());
         }
     }
 
-    public Task RenewLeaseAsync(AdapterItem item) => RunAsync(item.Name, () => changes.RenewDhcpLeaseAsync(item.Adapter.Id));
+    public Task RenewLeaseAsync(AdapterItem item) => RunAsync(item.Name, () => changes.RenewDhcpLeaseAsync(item.Adapter));
 
-    public Task EnableAsync(AdapterItem item) => RunAsync(item.Name, () => changes.SetAdapterEnabledAsync(item.Adapter.Id, true));
+    public Task EnableAsync(AdapterItem item) => RunAsync(item.Name, () => changes.SetAdapterEnabledAsync(item.Adapter, true));
 
     public async Task DisableAsync(AdapterItem item)
     {
         if (await ui.ConfirmAsync(Loc.Get("Disable_Title"), Loc.Format("Disable_Text", item.Name), Loc.Get("Action_Disable")))
         {
-            await RunAsync(item.Name, () => changes.SetAdapterEnabledAsync(item.Adapter.Id, false));
+            await RunAsync(item.Name, () => changes.SetAdapterEnabledAsync(item.Adapter, false));
         }
     }
 
@@ -66,7 +66,7 @@ public sealed class AdapterActions(ChangeService changes, ProfileService profile
             text => AdapterNameRules.IsValid(text) ? null : Loc.Get("Rename_Invalid"));
         if (name is not null && name != item.Name)
         {
-            await RunAsync(name, () => changes.RenameAdapterAsync(item.Adapter.Id, name));
+            await RunAsync(name, () => changes.RenameAdapterAsync(item.Adapter, name));
         }
     }
 

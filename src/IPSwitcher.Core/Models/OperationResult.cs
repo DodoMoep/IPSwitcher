@@ -7,6 +7,12 @@ public enum OperationStatus
     FailedRolledBack,
     FailedRollbackIncomplete,
 
+    /// <summary>Applied, then undone because the user asked for it.</summary>
+    RevertedOnRequest,
+
+    /// <summary>Applied, then undone because nobody confirmed it in time or the app disappeared.</summary>
+    RevertedUnconfirmed,
+
     /// <summary>The operation failed or the connection to the helper was lost; the resulting state is not known.</summary>
     Unknown,
 }
@@ -16,6 +22,7 @@ public enum OperationErrorCode
     InvalidRequest,
     InterfaceNotFound,
     InterfaceDisabled,
+    Ipv6Unavailable,
     BackupFailed,
     ChangeFailed,
     VerificationFailed,
@@ -46,6 +53,9 @@ public sealed record OperationResult
 
     /// <summary>Steps performed by the helper, which does not write log files itself.</summary>
     public IReadOnlyList<string> Log { get; init; } = [];
+
+    /// <summary>Configuration after the operation, if it could be read.</summary>
+    public InterfaceSnapshot? FinalState { get; init; }
 
     public bool IsSuccess => Status == OperationStatus.Succeeded;
 

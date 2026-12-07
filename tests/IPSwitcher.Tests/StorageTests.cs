@@ -105,7 +105,7 @@ public sealed class StorageTests : IDisposable
     [Fact]
     public async Task Backups_are_listed_newest_first_and_limited()
     {
-        var store = new BackupStore(_directory.File("backups"), NullLogger<BackupStore>.Instance, maxBackups: 3);
+        var store = RecordStores.Backups(new AppPaths(_directory.Path), NullLogger.Instance, maxRecords: 3);
         foreach (var day in new[] { 2, 5, 1, 4, 3 })
         {
             await store.SaveAsync(Backup(day), Cancel);

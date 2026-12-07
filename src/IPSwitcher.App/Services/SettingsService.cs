@@ -15,13 +15,13 @@ public sealed class SettingsService(IDocumentStore<AppSettings> store) : IDispos
     public async Task<string?> LoadAsync()
     {
         var result = await store.LoadAsync();
-        Current = result.Value;
+        Current = Sanitize(result.Value);
         return result.PreservedCorruptFile;
     }
 
     public async Task UpdateAsync(Func<AppSettings, AppSettings> change)
     {
-        Current = change(Current);
+        Current = Sanitize(change(Current));
         Changed?.Invoke(this, EventArgs.Empty);
         await _lock.WaitAsync();
         try
@@ -35,4 +35,10 @@ public sealed class SettingsService(IDocumentStore<AppSettings> store) : IDispos
     }
 
     public void Dispose() => _lock.Dispose();
+
+    /// <summary>The file can be edited by hand or come from an import; the helper rejects a time outside the limits.</summary>
+    private static AppSettings Sanitize(AppSettings settings) => settings with
+    {
+        ConfirmationSeconds = Math.Clamp(settings.ConfirmationSeconds, AppSettings.MinConfirmationSeconds, AppSettings.MaxConfirmationSeconds),
+    };
 }

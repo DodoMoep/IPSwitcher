@@ -16,3 +16,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Sicherung vor jeder Änderung, Überprüfung danach, Rücksetzen bei Teilfehlern, manuelle Wiederherstellung
 - Interface aktivieren, deaktivieren, umbenennen, DHCP-Lease erneuern
 - Deutsche und englische Oberfläche, helles und dunkles Design
+- IPv6-Konfiguration
+- Profiladressen als zusätzliche Adressen hinzufügen und wieder entfernen, ohne DHCP abzuschalten
+- Automatisches Zurücksetzen, wenn eine Änderung nicht bestätigt wird
+- Kategorien, Favoriten, Farben, Symbole, Filter und Sortierung
+- Import und Export, vollständige Sicherung und Wiederherstellung der Anwendungsdaten
+- Verlauf mit vorheriger und neuer Konfiguration, Ergebnis und Fehlern
+- Symbol im Infobereich mit Schnellzugriff, Start mit Windows

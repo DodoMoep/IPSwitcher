@@ -5,68 +5,100 @@
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   xmlns:l="clr-namespace:IPSwitcher.App.Localization"
   Title="{Binding Title}"
-  Width="560"
+  Width="580"
   MinHeight="300"
-  MaxHeight="760"
+  MaxHeight="800"
   ExtendsContentIntoTitleBar="True"
   ResizeMode="NoResize"
   ShowInTaskbar="False"
   SizeToContent="Height"
-  WindowBackdropType="Mica"
-  WindowStartupLocation="CenterOwner">
+  WindowBackdropType="Mica">
   <DockPanel>
     <ui:TitleBar Title="{Binding Title}" DockPanel.Dock="Top" ShowMaximize="False" ShowMinimize="False" />
-    <DockPanel
-      Margin="24,12,24,20"
-      DockPanel.Dock="Bottom"
-      LastChildFill="False"
-      Visibility="{Binding IsRunning, Converter={StaticResource VisibleIf}, ConverterParameter=Not}">
-      <ui:Button MinWidth="110" Margin="8,0,0,0" Content="{l:Loc Common_Cancel}" DockPanel.Dock="Right" IsCancel="True" />
-      <ui:Button
-        MinWidth="110"
-        Appearance="Primary"
-        Command="{Binding ApplyCommand}"
-        Content="{l:Loc Common_Apply}"
-        DockPanel.Dock="Right"
-        Icon="{ui:SymbolIcon Shield24}"
-        IsDefault="True" />
-    </DockPanel>
-    <StackPanel Margin="24,12,24,24" DockPanel.Dock="Bottom" Visibility="{Binding IsRunning, Converter={StaticResource VisibleIf}}">
+    <StackPanel Margin="24,12,24,20" DockPanel.Dock="Bottom" Visibility="{Binding IsChoosing, Converter={StaticResource VisibleIf}}">
+      <StackPanel Visibility="{Binding CanApply, Converter={StaticResource VisibleIf}}">
+        <CheckBox IsChecked="{Binding Confirm}">
+          <TextBlock Text="{Binding ConfirmText, Mode=OneWay}" TextWrapping="Wrap" />
+        </CheckBox>
+        <TextBlock Margin="0,6,0,12" Style="{StaticResource Secondary}" Text="{l:Loc Apply_BackupNote}" />
+      </StackPanel>
+      <DockPanel LastChildFill="False">
+        <ui:Button MinWidth="110" Margin="8,0,0,0" Content="{l:Loc Common_Cancel}" DockPanel.Dock="Right" IsCancel="True" />
+        <ui:Button
+          MinWidth="110"
+          Appearance="Primary"
+          Command="{Binding ApplyCommand}"
+          Content="{l:Loc Common_Apply}"
+          DockPanel.Dock="Right"
+          Icon="{ui:SymbolIcon Shield24}"
+          IsDefault="{Binding IsChoosing, Mode=OneWay}" />
+      </DockPanel>
+    </StackPanel>
+    <StackPanel Margin="24,12,24,24" DockPanel.Dock="Bottom" Visibility="{Binding IsWorking, Converter={StaticResource VisibleIf}}">
       <TextBlock Margin="0,0,0,10" Style="{StaticResource Body}" Text="{l:Loc Apply_Running}" />
-      <ProgressBar IsIndeterminate="{Binding IsRunning}" />
+      <ProgressBar IsIndeterminate="{Binding IsWorking, Mode=OneWay}" />
+    </StackPanel>
+    <!-- No default button: a key pressed by accident must not confirm a change that cut off the connection. -->
+    <StackPanel Margin="24,12,24,20" DockPanel.Dock="Bottom" Visibility="{Binding IsConfirming, Converter={StaticResource VisibleIf}}">
+      <TextBlock
+        Margin="0,0,0,14"
+        AutomationProperties.LiveSetting="Polite"
+        FontSize="15"
+        Style="{StaticResource Body}"
+        Text="{Binding CountdownText}" />
+      <DockPanel LastChildFill="False">
+        <ui:Button MinWidth="110" Margin="8,0,0,0" Command="{Binding RevertCommand}" Content="{l:Loc Apply_Revert}" DockPanel.Dock="Right" />
+        <ui:Button
+          MinWidth="110"
+          Appearance="Primary"
+          Command="{Binding KeepCommand}"
+          Content="{l:Loc Apply_Keep}"
+          DockPanel.Dock="Right" />
+      </DockPanel>
     </StackPanel>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="24,0">
-        <StackPanel Visibility="{Binding ChoosesProfile, Converter={StaticResource VisibleIf}}">
-          <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Apply_Profile}" />
+        <StackPanel IsEnabled="{Binding IsChoosing, Mode=OneWay}">
+          <StackPanel Visibility="{Binding ChoosesProfile, Converter={StaticResource VisibleIf}}">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Apply_Profile}" />
+            <ComboBox
+              AutomationProperties.Name="{l:Loc Apply_Profile}"
+              DisplayMemberPath="Name"
+              ItemsSource="{Binding Profiles}"
+              SelectedItem="{Binding SelectedProfile}" />
+          </StackPanel>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Apply_Interface}" />
           <ComboBox
-            AutomationProperties.Name="{l:Loc Apply_Profile}"
-            DisplayMemberPath="Name"
-            ItemsSource="{Binding Profiles}"
-            SelectedItem="{Binding SelectedProfile}" />
+            AutomationProperties.Name="{l:Loc Apply_Interface}"
+            IsEnabled="{Binding ChoosesAdapter}"
+            ItemsSource="{Binding Adapters}"
+            SelectedItem="{Binding SelectedAdapter}">
+            <ComboBox.ItemContainerStyle>
+              <Style BasedOn="{StaticResource {x:Type ComboBoxItem}}" TargetType="ComboBoxItem">
+                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+              </Style>
+            </ComboBox.ItemContainerStyle>
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock>
+                  <Run Text="{Binding Name, Mode=OneWay}" />
+                  <Run Text="–" />
+                  <Run Text="{Binding Summary, Mode=OneWay}" />
+                </TextBlock>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <StackPanel Visibility="{Binding ChoosesMode, Converter={StaticResource VisibleIf}}">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Apply_Mode}" />
+            <ComboBox
+              AutomationProperties.Name="{l:Loc Apply_Mode}"
+              DisplayMemberPath="Text"
+              ItemsSource="{Binding Modes}"
+              SelectedValue="{Binding Mode}"
+              SelectedValuePath="Value" />
+          </StackPanel>
         </StackPanel>
-        <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Loc Apply_Interface}" />
-        <ComboBox
-          AutomationProperties.Name="{l:Loc Apply_Interface}"
-          IsEnabled="{Binding ChoosesAdapter}"
-          ItemsSource="{Binding Adapters}"
-          SelectedItem="{Binding SelectedAdapter}">
-          <ComboBox.ItemContainerStyle>
-            <Style BasedOn="{StaticResource {x:Type ComboBoxItem}}" TargetType="ComboBoxItem">
-              <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-            </Style>
-          </ComboBox.ItemContainerStyle>
-          <ComboBox.ItemTemplate>
-            <DataTemplate>
-              <TextBlock>
-                <Run Text="{Binding Name, Mode=OneWay}" />
-                <Run Text="–" />
-                <Run Text="{Binding Summary, Mode=OneWay}" />
-              </TextBlock>
-            </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
 
         <TextBlock Margin="0,20,0,8" Style="{StaticResource SectionTitle}" Text="{l:Loc Apply_Changes}" />
         <TextBlock
@@ -99,11 +131,6 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock
-          Margin="0,12,0,0"
-          Style="{StaticResource Secondary}"
-          Text="{l:Loc Apply_BackupNote}"
-          Visibility="{Binding CanApply, Converter={StaticResource VisibleIf}}" />
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

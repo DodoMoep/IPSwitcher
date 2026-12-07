@@ -47,7 +47,7 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     private readonly bool _initialized;
     private bool _edited;
 
-    private ProfileEditorViewModel(NetworkProfile profile, string title, string acceptText, bool isProfile, IReadOnlyList<NetworkAdapterInfo> adapters)
+    private ProfileEditorViewModel(NetworkProfile profile, string title, string acceptText, bool isProfile, IReadOnlyList<NetworkAdapterInfo> adapters, IReadOnlyList<ProfileCategory> categories)
     {
         _original = profile;
         Title = title;
@@ -58,6 +58,17 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         Description = profile.Description;
         PreferredOptions = CreatePreferredOptions(profile.PreferredInterface, adapters);
         Preferred = PreferredOptions.First(o => o.Value?.InterfaceGuid == profile.PreferredInterface?.InterfaceGuid);
+
+        CategoryOptions =
+        [
+            new(null, Loc.Get("Common_None")),
+            .. categories.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).Select(c => new Option<Guid?>(c.Id, c.Name)),
+        ];
+        Category = CategoryOptions.FirstOrDefault(o => o.Value == profile.CategoryId) ?? CategoryOptions[0];
+        Color = Colors.First(o => o.Value == profile.Color);
+        Icon = Icons.First(o => o.Value == profile.Icon);
+        IsFavorite = profile.IsFavorite;
+        Confirmation = profile.Confirmation;
 
         Ipv4Mode = profile.Ipv4.Mode;
         foreach (var address in profile.Ipv4.Addresses)
@@ -74,6 +85,18 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         GatewayMetric = FormatNumber(profile.Ipv4.GatewayMetric);
         MetricMode = profile.Ipv4.InterfaceMetric.Mode;
         InterfaceMetric = FormatNumber(profile.Ipv4.InterfaceMetric.Value);
+
+        Ipv6Mode = profile.Ipv6.Mode;
+        foreach (var address in profile.Ipv6.Addresses)
+        {
+            Ipv6Addresses.Add(new EditorRow(Validate)
+            {
+                Address = address.Address,
+                Prefix = address.PrefixLength.ToString(CultureInfo.InvariantCulture),
+            });
+        }
+
+        Ipv6Gateway = profile.Ipv6.Gateway ?? string.Empty;
 
         DnsMode = profile.Dns.Mode;
         foreach (var server in profile.Dns.Servers)
@@ -99,6 +122,16 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
 
     public IReadOnlyList<Option<Ipv4Mode>> Ipv4Modes { get; } = Options.Of<Ipv4Mode>();
 
+    public IReadOnlyList<Option<Ipv6Mode>> Ipv6Modes { get; } = Options.Of<Ipv6Mode>();
+
+    public IReadOnlyList<Option<ConfirmationMode>> Confirmations { get; } = Options.Of<ConfirmationMode>();
+
+    public IReadOnlyList<ColorOption> Colors { get; } = ProfileLook.Colors;
+
+    public IReadOnlyList<IconOption> Icons { get; } = ProfileLook.Icons;
+
+    public IReadOnlyList<Option<Guid?>> CategoryOptions { get; }
+
     public IReadOnlyList<Option<DnsMode>> DnsModes { get; } = Options.Of<DnsMode>();
 
     public IReadOnlyList<Option<MetricMode>> MetricModes { get; } = Options.Of<MetricMode>();
@@ -114,6 +147,8 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
 
     public ObservableCollection<EditorRow> Addresses { get; } = [];
 
+    public ObservableCollection<EditorRow> Ipv6Addresses { get; } = [];
+
     public ObservableCollection<EditorRow> DnsServers { get; } = [];
 
     [ObservableProperty]
@@ -124,6 +159,28 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
 
     [ObservableProperty]
     public partial Option<InterfaceIdentity?> Preferred { get; set; }
+
+    [ObservableProperty]
+    public partial Option<Guid?> Category { get; set; }
+
+    [ObservableProperty]
+    public partial ColorOption Color { get; set; }
+
+    [ObservableProperty]
+    public partial IconOption Icon { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsFavorite { get; set; }
+
+    [ObservableProperty]
+    public partial ConfirmationMode Confirmation { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStaticIpv6))]
+    public partial Ipv6Mode Ipv6Mode { get; set; }
+
+    [ObservableProperty]
+    public partial string Ipv6Gateway { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStatic))]
@@ -157,6 +214,8 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
 
     public bool IsStatic => Ipv4Mode == Ipv4Mode.Static;
 
+    public bool IsStaticIpv6 => Ipv6Mode == Ipv6Mode.Static;
+
     public bool IsManualDns => DnsMode == DnsMode.Manual;
 
     public bool IsManualMetric => MetricMode == MetricMode.Manual;
@@ -177,6 +236,15 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     public partial string InterfaceMetricError { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    public partial string DescriptionError { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Ipv6AddressesError { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Ipv6GatewayError { get; private set; } = string.Empty;
+
+    [ObservableProperty]
     public partial string DnsServersError { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -188,12 +256,13 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     [ObservableProperty]
     public partial bool CanAccept { get; private set; }
 
-    public static ProfileEditorViewModel ForProfile(NetworkProfile profile, bool isNew, IReadOnlyList<NetworkAdapterInfo> adapters) =>
-        new(profile, Loc.Get(isNew ? "Editor_NewTitle" : "Editor_EditTitle"), Loc.Get("Common_Save"), isProfile: true, adapters);
+    public static ProfileEditorViewModel ForProfile(
+        NetworkProfile profile, bool isNew, IReadOnlyList<NetworkAdapterInfo> adapters, IReadOnlyList<ProfileCategory>? categories = null) =>
+        new(profile, Loc.Get(isNew ? "Editor_NewTitle" : "Editor_EditTitle"), Loc.Get("Common_Save"), isProfile: true, adapters, categories ?? []);
 
     /// <param name="current">The present configuration in the form of a profile.</param>
     public static ProfileEditorViewModel ForAdapter(NetworkProfile current) =>
-        new(current, Loc.Format("Editor_DirectTitle", current.PreferredInterface?.Name), Loc.Get("Editor_Continue"), isProfile: false, []);
+        new(current, Loc.Format("Editor_DirectTitle", current.PreferredInterface?.Name), Loc.Get("Editor_Continue"), isProfile: false, [], []);
 
     /// <summary>Starting point for new profiles: a static address is what most profiles are for.</summary>
     public static NetworkProfile CreateTemplate() => new() { Ipv4 = new Ipv4Settings { Mode = Ipv4Mode.Static } };
@@ -204,10 +273,15 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         Name = Name.Trim(),
         Description = Description.Trim(),
         PreferredInterface = Preferred.Value,
+        CategoryId = Category.Value,
+        Color = Color.Value,
+        Icon = Icon.Value,
+        IsFavorite = IsFavorite,
+        Confirmation = Confirmation,
         Ipv4 = new Ipv4Settings
         {
             Mode = Ipv4Mode,
-            Addresses = !IsStatic ? [] : [.. Addresses.Select(row => new Ipv4AddressEntry(
+            Addresses = !IsStatic ? [] : [.. Addresses.Select(row => new AddressEntry(
                 row.Address.Trim(), Ipv4.TryParsePrefix(row.Prefix, out var prefix) ? prefix : -1)
             {
                 SkipAsSource = row.SkipAsSource,
@@ -215,6 +289,12 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
             Gateway = IsStatic && !string.IsNullOrWhiteSpace(Gateway) ? Gateway.Trim() : null,
             GatewayMetric = IsStatic && !string.IsNullOrWhiteSpace(Gateway) ? ParseNumber(GatewayMetric) : null,
             InterfaceMetric = new MetricSetting(MetricMode, IsManualMetric ? ParseNumber(InterfaceMetric) : null),
+        },
+        Ipv6 = new Ipv6Settings
+        {
+            Mode = Ipv6Mode,
+            Addresses = !IsStaticIpv6 ? [] : [.. Ipv6Addresses.Select(row => new AddressEntry(row.Address.Trim(), ParseNumber(row.Prefix.Trim().TrimStart('/')) ?? -1))],
+            Gateway = IsStaticIpv6 && !string.IsNullOrWhiteSpace(Ipv6Gateway) ? Ipv6Gateway.Trim() : null,
         },
         Dns = new DnsSettings
         {
@@ -230,11 +310,11 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         base.OnPropertyChanged(e);
         switch (e.PropertyName)
         {
-            case nameof(Ipv4Mode) or nameof(DnsMode) when _initialized:
+            case nameof(Ipv4Mode) or nameof(Ipv6Mode) or nameof(DnsMode) when _initialized:
                 EnsureRows();
                 Validate();
                 break;
-            case nameof(Name) or nameof(Gateway) or nameof(GatewayMetric) or nameof(MetricMode) or nameof(InterfaceMetric)
+            case nameof(Name) or nameof(Description) or nameof(Ipv6Gateway) or nameof(Gateway) or nameof(GatewayMetric) or nameof(MetricMode) or nameof(InterfaceMetric)
                 or nameof(SetSuffix) or nameof(Suffix) or nameof(Registration):
                 Validate();
                 break;
@@ -271,6 +351,11 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
             AddAddress();
         }
 
+        if (IsStaticIpv6 && Ipv6Addresses.Count == 0)
+        {
+            AddIpv6Address();
+        }
+
         if (IsManualDns && DnsServers.Count == 0)
         {
             AddDnsServer();
@@ -288,6 +373,20 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     private void RemoveAddress(EditorRow row)
     {
         Addresses.Remove(row);
+        Validate();
+    }
+
+    [RelayCommand]
+    private void AddIpv6Address()
+    {
+        Ipv6Addresses.Add(new EditorRow(Validate) { Prefix = "64" });
+        Validate();
+    }
+
+    [RelayCommand]
+    private void RemoveIpv6Address(EditorRow row)
+    {
+        Ipv6Addresses.Remove(row);
         Validate();
     }
 
@@ -317,7 +416,7 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     private void UpdateIssues()
     {
         var profile = ToProfile();
-        var issues = IsProfile ? ProfileValidator.Validate(profile) : ProfileValidator.ValidateSettings(profile.Ipv4, profile.Dns);
+        var issues = IsProfile ? ProfileValidator.Validate(profile) : ProfileValidator.ValidateSettings(profile.Ipv4, profile.Dns, profile.Ipv6);
         CanAccept = !issues.HasErrors();
 
         // A form that has just been opened should not greet the user with errors about empty fields.
@@ -327,10 +426,14 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         GatewayError = TextFor(ValidationField.Gateway);
         GatewayMetricError = TextFor(ValidationField.GatewayMetric);
         InterfaceMetricError = TextFor(ValidationField.InterfaceMetric);
+        DescriptionError = TextFor(ValidationField.Description);
+        Ipv6AddressesError = TextFor(ValidationField.Ipv6Addresses);
+        Ipv6GatewayError = TextFor(ValidationField.Ipv6Gateway);
         DnsServersError = TextFor(ValidationField.DnsServers);
         SuffixError = TextFor(ValidationField.DnsSuffix);
         GeneralWarning = TextFor(ValidationField.General);
         UpdateRows(Addresses, ValidationField.Addresses);
+        UpdateRows(Ipv6Addresses, ValidationField.Ipv6Addresses);
         UpdateRows(DnsServers, ValidationField.DnsServers);
 
         string TextFor(ValidationField field, int? index = null) =>
@@ -347,5 +450,5 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
 
     private static bool IsAboutEmptyField(ValidationIssue issue) =>
         issue.Code == ValidationCode.NameRequired
-        || (issue.Code is ValidationCode.InvalidAddress or ValidationCode.InvalidDnsServer && string.IsNullOrEmpty(issue.Value));
+        || (issue.Code is ValidationCode.InvalidAddress or ValidationCode.InvalidIpv6Address or ValidationCode.InvalidDnsServer && string.IsNullOrEmpty(issue.Value));
 }

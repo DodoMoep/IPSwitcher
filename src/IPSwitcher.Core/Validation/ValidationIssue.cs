@@ -4,12 +4,17 @@ public enum ValidationCode
 {
     NameRequired,
     NameTooLong,
+    NameInUse,
+    DescriptionTooLong,
     NothingConfigured,
     AddressRequired,
     TooManyEntries,
     InvalidAddress,
     AddressNotAssignable,
     InvalidPrefixLength,
+    InvalidIpv6Address,
+    InvalidIpv6PrefixLength,
+    InvalidIpv6Gateway,
     AddressIsNetworkAddress,
     AddressIsBroadcastAddress,
     DuplicateAddress,
@@ -22,6 +27,7 @@ public enum ValidationCode
     DuplicateDnsServer,
     InvalidDnsSuffix,
     InvalidRoute,
+    ConflictingModes,
 }
 
 public enum ValidationSeverity
@@ -34,9 +40,12 @@ public enum ValidationField
 {
     General,
     Name,
+    Description,
     Addresses,
     Gateway,
     GatewayMetric,
+    Ipv6Addresses,
+    Ipv6Gateway,
     InterfaceMetric,
     DnsServers,
     DnsSuffix,

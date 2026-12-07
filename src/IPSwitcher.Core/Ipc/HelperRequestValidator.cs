@@ -1,3 +1,4 @@
+using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Validation;
 
 namespace IPSwitcher.Core.Ipc;
@@ -15,6 +16,8 @@ public static class HelperRequestValidator
 
         switch (request)
         {
+            case ApplyConfigurationRequest { ConfirmationSeconds: < AppSettings.MinConfirmationSeconds or > AppSettings.MaxConfirmationSeconds }:
+                return "The confirmation time is invalid.";
             case ApplyConfigurationRequest apply:
                 var issue = apply.Target.Validate().FirstOrDefault(i => i.Severity == ValidationSeverity.Error);
                 return issue is null ? null : $"{issue.Field}: {issue.Code} '{issue.Value}'";

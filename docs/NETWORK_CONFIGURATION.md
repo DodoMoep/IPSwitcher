@@ -59,12 +59,37 @@ Danach jeweils Interface-Metrik und DNS.
 Beim Wechsel von DHCP auf statisch werden alle Zieladressen neu angelegt, auch wenn die bisherige
 Lease-Adresse identisch ist. Sie würde sonst mit dem Lease verschwinden.
 
+### Zusätzliche Adressen
+
+`MSFT_NetIPAddress.Create` (und damit `New-NetIPAddress`) **schaltet DHCP stillschweigend ab**, auch mit
+`PolicyStore ActiveStore`. Das wurde in der Sandbox nachgewiesen. Ist DHCP aktiv, legt IPSwitcher die Adresse deshalb mit
+`AddIPAddress` (iphlpapi) an. DHCP, Lease und Gateway bleiben erhalten, auch nach einem Erneuern. Die Adresse
+verschwindet mit dem Neustart des Adapters oder von Windows; darauf weist der Dialog hin.
+
+Vor der Ausführung wird „hinzufügen“ bzw. „entfernen“ in einen vollständigen Zielzustand umgerechnet
+(`InterfaceTarget.Resolve`). DHCP, Gateways und vorhandene Adressen gehören damit zur Überprüfung: Ginge etwas davon
+verloren, gilt die Änderung als fehlgeschlagen und wird zurückgesetzt.
+
+### IPv6
+
+Manuelle Adressen und Gateways bestehen wie in den Windows-Dialogen *neben* den automatisch bezogenen.
+
+| Modus | Wirkung |
+|---|---|
+| Unverändert | nichts |
+| Automatisch | manuelle Adressen und Gateways entfernen |
+| Manuell | manuelle Adressen und Gateways entsprechen genau dem Profil |
+
+DHCPv6 und Router Discovery werden nicht verändert. Ist IPv6 auf einem Interface abgeschaltet, lehnt IPSwitcher die
+Änderung ab, statt es einzuschalten.
+
 ### Verwendete Schreiboperationen
 
 | Schritt | Aufruf | Entspricht |
 |---|---|---|
 | DHCP, Metrik | `ModifyInstance` auf `MSFT_NetIPInterface` (IPv4) | `Set-NetIPInterface` |
 | Adresse anlegen | `MSFT_NetIPAddress.Create` | `New-NetIPAddress` |
+| IPv4-Adresse neben DHCP anlegen | `AddIPAddress` (iphlpapi) | – |
 | Adresse entfernen | `DeleteInstance` | `Remove-NetIPAddress` |
 | Gateway / Route anlegen | `MSFT_NetRoute.Create` | `New-NetRoute` |
 | Gateway entfernen | `DeleteInstance` | `Remove-NetRoute` |
@@ -78,7 +103,7 @@ des gewählten Adapters eingeschränkt.
 ## Was nie verändert wird
 
 - andere Adapter
-- IPv6-Adressen, IPv6-Gateways und die IPv6-Bindung (Konfiguration von IPv6 folgt in Phase 2)
+- die IPv6-Bindung, DHCPv6, Router Discovery und automatisch bezogene IPv6-Adressen
 - Routen außer Standardrouten des gewählten Interfaces
 
 ## DNS-Modi
@@ -101,6 +126,7 @@ Bei „Manuell“ bleibt eine Adressfamilie ohne Angabe unverändert.
 | Adresse ist bereits einem anderen Interface zugewiesen | vor dem Anwenden |
 | Aktive Remote-Desktop-Verbindung über dieses Interface möglich | vor dem Anwenden |
 | Adresse wird im Netzwerk bereits benutzt (Duplicate Address Detection) | nach dem Anwenden |
+| Zusätzliche Adresse gilt neben DHCP nur vorübergehend | vor dem Anwenden |
 | Kein DHCP-Lease erhalten | nach dem Anwenden |
 | Statische Route konnte nicht erhalten werden | nach dem Anwenden |
 

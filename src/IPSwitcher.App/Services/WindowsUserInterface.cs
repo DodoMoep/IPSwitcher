@@ -6,6 +6,7 @@ using IPSwitcher.App.Views;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Win32;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
@@ -17,8 +18,20 @@ public sealed class WindowsUserInterface(IServiceProvider services, ISnackbarSer
 {
     private static readonly TimeSpan _notificationTime = TimeSpan.FromSeconds(5);
 
-    private static Window? Owner =>
-        Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current.MainWindow;
+    /// <summary>A message for the user while the main window is hidden.</summary>
+    public event Action<string>? NotifiedWhileHidden;
+
+    private static string FileFilter => $"{Loc.Get("Transfer_FileType")} (*.json)|*.json";
+
+    /// <summary>Brings an open dialog to the front. Only one may be open at a time.</summary>
+    /// <returns>False if there is none.</returns>
+    public static bool ActivateOpenDialog()
+    {
+        var dialog = Application.Current.Windows.OfType<Window>()
+            .LastOrDefault(w => w.IsVisible && w is (FluentWindow or MessageBox) and not MainWindow);
+        dialog?.Activate();
+        return dialog is not null;
+    }
 
     public void Post(Action action)
     {
@@ -53,34 +66,61 @@ public sealed class WindowsUserInterface(IServiceProvider services, ISnackbarSer
         await box.ShowDialogAsync();
     }
 
-    public void NotifySuccess(string message) =>
+    public void NotifySuccess(string message)
+    {
+        if (Application.Current.MainWindow?.IsVisible != true)
+        {
+            NotifiedWhileHidden?.Invoke(message);
+            return;
+        }
+
         snackbar.Show(Loc.Get("Result_SuccessTitle"), message, ControlAppearance.Success, new SymbolIcon(SymbolRegular.Checkmark24), _notificationTime);
+    }
 
     public string? PromptForText(string title, string label, string initialValue, Func<string, string?> validate)
     {
         var viewModel = new TextPromptViewModel(title, label, initialValue, validate);
-        return new TextPromptWindow(viewModel) { Owner = Owner }.ShowDialog() == true ? viewModel.Text : null;
+        return ShowDialog(new TextPromptWindow(viewModel)) ? viewModel.Text : null;
     }
 
-    public bool ShowEditor(ProfileEditorViewModel editor) =>
-        new ProfileEditorWindow(editor) { Owner = Owner }.ShowDialog() == true;
+    public bool ShowEditor(ProfileEditorViewModel editor) => ShowDialog(new ProfileEditorWindow(editor));
+
+    public bool ShowExport(ExportViewModel export) => ShowDialog(new ExportWindow(export));
+
+    public bool ShowImport(ImportViewModel import) => ShowDialog(new ImportWindow(import));
+
+    public string? ChooseFileToSave(string suggestedName)
+    {
+        var dialog = new SaveFileDialog { FileName = suggestedName, Filter = FileFilter, DefaultExt = ".json" };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    public string? ChooseFileToOpen()
+    {
+        var dialog = new OpenFileDialog { Filter = FileFilter };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
 
     public void ShowApply(ChangeRequest? change, Guid? interfaceGuid)
     {
         using var viewModel = ActivatorUtilities.CreateInstance<ApplyViewModel>(services);
         viewModel.Initialize(change, interfaceGuid);
-        new ApplyWindow(viewModel) { Owner = Owner }.ShowDialog();
+        ShowDialog(new ApplyWindow(viewModel));
     }
 
     public async Task ReportAsync(OperationResult result, string successMessage)
     {
-        if (!result.IsSuccess)
+        if (result.Status is OperationStatus.RevertedOnRequest or OperationStatus.RevertedUnconfirmed && result.Warnings.Count == 0)
+        {
+            NotifySuccess(Loc.Of(result.Status));
+        }
+        else if (!result.IsSuccess)
         {
             await ShowErrorAsync(Loc.Get("Result_FailedTitle"), Describe.Failure(result));
         }
         else if (result.Warnings.Count > 0)
         {
-            await ShowErrorAsync(Loc.Get("Result_WarningTitle"), string.Join(Environment.NewLine, Describe.Warnings(result).Prepend(successMessage)));
+            await ShowErrorAsync(Loc.Get("Result_WarningTitle"), string.Join(Environment.NewLine, Describe.Warnings(result.Warnings).Prepend(successMessage)));
         }
         else
         {
@@ -93,12 +133,38 @@ public sealed class WindowsUserInterface(IServiceProvider services, ISnackbarSer
         using var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 
-    private static MessageBox CreateMessageBox(string title, string message) => new()
+    private static bool ShowDialog(Window window)
     {
-        Title = title,
-        Content = new System.Windows.Controls.TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-        Owner = Owner,
-        WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        MaxWidth = 560,
-    };
+        SetOwner(window);
+        return window.ShowDialog() == true;
+    }
+
+    /// <summary>The main window cannot own a dialog while it is hidden in the notification area.</summary>
+    private static void SetOwner(Window window)
+    {
+        var owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && w != window) ?? Application.Current.MainWindow;
+        if (owner is { IsVisible: true } && owner != window)
+        {
+            window.Owner = owner;
+            window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        }
+        else
+        {
+            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            window.ShowInTaskbar = true;
+            window.Loaded += (_, _) => window.Activate();
+        }
+    }
+
+    private static MessageBox CreateMessageBox(string title, string message)
+    {
+        var box = new MessageBox
+        {
+            Title = title,
+            Content = new System.Windows.Controls.TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
+            MaxWidth = 560,
+        };
+        SetOwner(box);
+        return box;
+    }
 }

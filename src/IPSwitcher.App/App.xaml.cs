@@ -13,6 +13,7 @@ using IPSwitcher.Infrastructure.Logging;
 using IPSwitcher.Infrastructure.Network;
 using IPSwitcher.Infrastructure.Privileged;
 using IPSwitcher.Infrastructure.Storage;
+using IPSwitcher.Infrastructure.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Wpf.Ui;
@@ -23,6 +24,7 @@ namespace IPSwitcher.App;
 public partial class App : Application
 {
     private const string DataDirectoryOption = "--data-dir";
+    private const string TrayOption = "--tray";
     private const string HelperFileName = "IPSwitcher.ElevatedHelper.exe";
 
     private SingleInstance? _singleInstance;
@@ -54,14 +56,25 @@ public partial class App : Application
             var corruptSettings = await settings.LoadAsync();
             Loc.SetLanguage(settings.Current.Language);
             var corruptProfiles = await _services.GetRequiredService<ProfileService>().LoadAsync();
+            var corruptCategories = await _services.GetRequiredService<CategoryService>().LoadAsync();
 
             var window = _services.GetRequiredService<MainWindow>();
             MainWindow = window;
-            window.Show();
+            _services.GetRequiredService<TrayIcon>();
+            if (!e.Args.Contains(TrayOption))
+            {
+                window.Show();
+            }
+            else if (!settings.Current.CloseToTray)
+            {
+                window.WindowState = WindowState.Minimized;
+                window.Show();
+            }
+
             _singleInstance.Activated += (_, _) => Dispatcher.BeginInvoke(window.BringToFront);
 
             var ui = _services.GetRequiredService<IUserInterface>();
-            foreach (var file in new[] { corruptSettings, corruptProfiles }.OfType<string>())
+            foreach (var file in new[] { corruptSettings, corruptProfiles, corruptCategories }.OfType<string>())
             {
                 _logger.LogWarning("Unreadable data file was preserved as {File}", file);
                 await ui.ShowErrorAsync(Loc.Get("Error_Title"), Loc.Format("Error_CorruptFile", file));
@@ -70,6 +83,7 @@ public partial class App : Application
             var monitor = _services.GetRequiredService<NetworkMonitor>();
             await monitor.RefreshAsync();
             monitor.Start();
+            await OfferUnresolvedChangeAsync(monitor, ui);
         }
         catch (Exception exception)
         {
@@ -84,6 +98,24 @@ public partial class App : Application
         _services?.Dispose();
         _singleInstance?.Dispose();
         base.OnExit(e);
+    }
+
+    /// <summary>The previous run ended while a change was waiting for its confirmation.</summary>
+    private async Task OfferUnresolvedChangeAsync(NetworkMonitor monitor, IUserInterface ui)
+    {
+        var backup = await _services!.GetRequiredService<ChangeService>().TakeUnresolvedAsync(monitor.Adapters);
+        if (backup is not null && await ui.ConfirmAsync(
+            Loc.Get("Unresolved_Title"), Loc.Format("Unresolved_Text", backup.Snapshot.Interface.Name), Loc.Get("History_Restore")))
+        {
+            await _services!.GetRequiredService<RestoreActions>().RestoreAsync(backup.Snapshot);
+        }
+    }
+
+    /// <summary>The entry must lead to the same data directory as the running app.</summary>
+    private static AutoStart CreateAutoStart(AppPaths paths)
+    {
+        var command = $"\"{Environment.ProcessPath}\" {TrayOption}";
+        return new AutoStart("IPSwitcher", paths.Root == AppPaths.ForCurrentUser().Root ? command : $"{command} {DataDirectoryOption} \"{paths.Root}\"");
     }
 
     /// <summary>"--data-dir" keeps test data apart from the user's own.</summary>
@@ -103,7 +135,12 @@ public partial class App : Application
 
         services.AddSingleton<IDocumentStore<List<NetworkProfile>>>(_ => new JsonDocumentStore<List<NetworkProfile>>(paths.Profiles, () => []));
         services.AddSingleton<IDocumentStore<AppSettings>>(_ => new JsonDocumentStore<AppSettings>(paths.Settings, () => new AppSettings()));
-        services.AddSingleton<IBackupStore>(p => new BackupStore(paths.Backups, p.GetRequiredService<ILogger<BackupStore>>()));
+        services.AddSingleton<IDocumentStore<List<ProfileCategory>>>(_ => new JsonDocumentStore<List<ProfileCategory>>(paths.Categories, () => []));
+        services.AddSingleton<IDocumentStore<PendingChange>>(_ => new JsonDocumentStore<PendingChange>(paths.PendingChange, () => new PendingChange()));
+        services.AddSingleton(p => RecordStores.Backups(paths, p.GetRequiredService<ILogger<App>>()));
+        services.AddSingleton(p => RecordStores.History(paths, p.GetRequiredService<ILogger<App>>()));
+        services.AddSingleton<IPackageFile, PackageFile>();
+        services.AddSingleton(_ => CreateAutoStart(paths));
 
         services.AddSingleton<INetworkReader, WindowsNetworkReader>();
         services.AddSingleton<NetworkMonitor>();
@@ -113,11 +150,17 @@ public partial class App : Application
             Path.Combine(AppContext.BaseDirectory, HelperFileName), p.GetRequiredService<ILogger<ElevatedHelperClient>>()));
 
         services.AddSingleton<ProfileService>();
+        services.AddSingleton<CategoryService>();
+        services.AddSingleton<TransferService>();
         services.AddSingleton<ChangeService>();
         services.AddSingleton<ConflictAnalyzer>();
         services.AddSingleton<SettingsService>();
         services.AddSingleton<AdapterActions>();
-        services.AddSingleton<IUserInterface, WindowsUserInterface>();
+        services.AddSingleton<TransferActions>();
+        services.AddSingleton<RestoreActions>();
+        services.AddSingleton<WindowsUserInterface>();
+        services.AddSingleton<IUserInterface>(p => p.GetRequiredService<WindowsUserInterface>());
+        services.AddSingleton<TrayIcon>();
         services.AddSingleton<ISnackbarService, SnackbarService>();
         services.AddSingleton<INavigationViewPageProvider, PageProvider>();
 
@@ -125,7 +168,8 @@ public partial class App : Application
         services.AddSingleton<OverviewPage>().AddSingleton<OverviewViewModel>();
         services.AddSingleton<InterfacesPage>().AddSingleton<InterfacesViewModel>();
         services.AddSingleton<ProfilesPage>().AddSingleton<ProfilesViewModel>();
-        services.AddSingleton<BackupsPage>().AddSingleton<BackupsViewModel>();
+        services.AddSingleton<CategoriesPage>().AddSingleton<CategoriesViewModel>();
+        services.AddSingleton<HistoryPage>().AddSingleton<HistoryViewModel>();
         services.AddSingleton<SettingsPage>().AddSingleton<SettingsViewModel>();
         services.AddSingleton<AboutPage>().AddSingleton<AboutViewModel>();
         return services;

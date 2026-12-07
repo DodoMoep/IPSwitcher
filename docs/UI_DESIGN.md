@@ -12,7 +12,7 @@ Im schmalen Fenster klappt die Navigation auf Symbole ein, Karten brechen um.
 | Profile | 1 |
 | Kategorien | 2 |
 | Netzwerktools | 3 |
-| Sicherungen, ab Phase 2 „Verlauf“ | 1 / 2 |
+| Verlauf (in Phase 1 „Sicherungen“) | 1 / 2 |
 | Einstellungen | 1 |
 | Über IPSwitcher | 1 |
 
@@ -51,7 +51,7 @@ Das Menü „⋯“ enthält: als Profil speichern, Lease erneuern, umbenennen, 
 
 ## Profileditor
 
-Eigenes Fenster mit Abschnitten Allgemein, IPv4, DNS, Erweitert. IPv6 folgt in Phase 2, Routing in Phase 3.
+Eigenes Fenster mit Abschnitten Allgemein, IPv4, IPv6, DNS, Erweitert. Routing folgt in Phase 3.
 Fehler erscheinen sofort während der Eingabe. Speichern ist erst möglich, wenn keine Fehler mehr vorliegen;
 Warnungen blockieren nicht. Im Präfixfeld sind `24`, `/24` und `255.255.255.0` gültig.
 
@@ -73,3 +73,13 @@ Dasselbe Fenster dient ohne den Abschnitt „Allgemein“ zum direkten Bearbeite
 
 Vorausgewählt ist das bevorzugte Interface des Profils. Ist es nicht vorhanden, muss der Benutzer wählen.
 Der Dialog zeigt die Änderungen vor dem UAC-Dialog und bleibt während der Ausführung mit Fortschritt offen.
+
+Enthält das Profil Adressen, lässt sich zwischen „Konfiguration ersetzen“, „Als zusätzliche Adressen hinzufügen“ und
+„Diese Adressen wieder entfernen“ wählen. Während des Countdowns hat kein Knopf die Vorauswahl, damit ein versehentlicher
+Tastendruck nichts bestätigt.
+
+## Infobereich
+
+Optional bleibt IPSwitcher nach dem Schließen im Infobereich. Das Menü bietet Favoriten und zuletzt verwendete Profile
+jeweils mit Auswahl des Interfaces, DHCP, die Wiederherstellung der letzten Konfiguration und „Beenden“. Jede Änderung
+führt über den Anwenden-Dialog mit Vorschau. Solange ein Dialog offen ist, holen die Menüpunkte ihn nach vorn.

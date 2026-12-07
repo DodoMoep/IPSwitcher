@@ -24,10 +24,10 @@ public sealed class ElevatedHelperClient(string helperPath, ILogger<ElevatedHelp
     /// <summary>Longer than the helper needs for a change, a rollback and waiting for a DHCP lease.</summary>
     private static readonly TimeSpan _responseTimeout = TimeSpan.FromMinutes(3);
 
-    public async Task<OperationResult> ExecuteAsync(HelperRequest request, Func<InterfaceSnapshot, Task> saveBackup)
+    public async Task<OperationResult> ExecuteAsync(HelperRequest request, IChangeParticipant participant)
     {
         logger.LogInformation("Requesting {Request:l}", JsonSerializer.Serialize<AppMessage>(request, JsonDefaults.Strict));
-        var result = await RunAsync(request, saveBackup).ConfigureAwait(false);
+        var result = await RunAsync(request, participant).ConfigureAwait(false);
         foreach (var line in result.Log)
         {
             logger.LogInformation("Helper: {Line}", line);
@@ -43,7 +43,7 @@ public sealed class ElevatedHelperClient(string helperPath, ILogger<ElevatedHelp
         return result;
     }
 
-    private async Task<OperationResult> RunAsync(HelperRequest request, Func<InterfaceSnapshot, Task> saveBackup)
+    private async Task<OperationResult> RunAsync(HelperRequest request, IChangeParticipant participant)
     {
         if (!File.Exists(helperPath))
         {
@@ -66,16 +66,17 @@ public sealed class ElevatedHelperClient(string helperPath, ILogger<ElevatedHelp
             await channel.SendAsync<AppMessage>(request).ConfigureAwait(false);
             while (true)
             {
-                using var timeout = new CancellationTokenSource(_responseTimeout);
-                switch (await channel.ReceiveAsync<HelperMessage>(timeout.Token).ConfigureAwait(false))
+                switch (await ReceiveAsync(channel).ConfigureAwait(false))
                 {
                     case OperationCompleted completed:
                         return completed.Result;
                     case BackupCreated backup:
-                        var saved = await TrySaveAsync(backup.Snapshot, saveBackup).ConfigureAwait(false);
+                        var saved = await TrySaveAsync(backup.Snapshot, participant).ConfigureAwait(false);
                         mayHaveChanged |= saved;
                         await channel.SendAsync<AppMessage>(new BackupAcknowledgement { Saved = saved }).ConfigureAwait(false);
                         break;
+                    case ConfirmationRequired confirmation:
+                        return await DecideAsync(channel, TimeSpan.FromSeconds(confirmation.Seconds), participant).ConfigureAwait(false);
                 }
             }
         }
@@ -95,11 +96,44 @@ public sealed class ElevatedHelperClient(string helperPath, ILogger<ElevatedHelp
         }
     }
 
-    private async Task<bool> TrySaveAsync(InterfaceSnapshot snapshot, Func<InterfaceSnapshot, Task> saveBackup)
+    private static async Task<HelperMessage> ReceiveAsync(MessageChannel channel)
+    {
+        using var timeout = new CancellationTokenSource(_responseTimeout);
+        return await channel.ReceiveAsync<HelperMessage>(timeout.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Waits for the user and the helper at the same time: the helper reports the result by itself once the time is up.
+    /// </summary>
+    internal static async Task<OperationResult> DecideAsync(MessageChannel channel, TimeSpan timeLimit, IChangeParticipant participant)
+    {
+        using var decided = new CancellationTokenSource();
+        using var timeout = new CancellationTokenSource(timeLimit + _responseTimeout);
+        var completion = channel.ReceiveAsync<HelperMessage>(timeout.Token);
+        var decision = participant.ConfirmAsync(timeLimit, decided.Token);
+        if (await Task.WhenAny(completion, decision).ConfigureAwait(false) == decision && decision.IsCompletedSuccessfully)
+        {
+            try
+            {
+                await channel.SendAsync<AppMessage>(new ChangeConfirmation { Keep = await decision.ConfigureAwait(false) }).ConfigureAwait(false);
+            }
+            catch (IOException)
+            {
+                // The helper decided at the same moment and may be gone already; its result is still readable.
+            }
+        }
+
+        // If asking failed, nothing is sent and the helper undoes the change when the time is up.
+        var message = await completion.ConfigureAwait(false);
+        await decided.CancelAsync().ConfigureAwait(false);
+        return message is OperationCompleted completed ? completed.Result : throw new InvalidDataException("Unexpected message.");
+    }
+
+    private async Task<bool> TrySaveAsync(InterfaceSnapshot snapshot, IChangeParticipant participant)
     {
         try
         {
-            await saveBackup(snapshot).ConfigureAwait(false);
+            await participant.SaveBackupAsync(snapshot).ConfigureAwait(false);
             return true;
         }
         catch (Exception exception)

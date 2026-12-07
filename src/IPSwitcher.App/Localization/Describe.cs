@@ -38,7 +38,7 @@ public static class Describe
         }
 
         lines.Add(Loc.Of(result.Status));
-        lines.AddRange(Warnings(result));
+        lines.AddRange(Warnings(result.Warnings));
         if (!string.IsNullOrWhiteSpace(result.ErrorDetail))
         {
             lines.Add(string.Empty);
@@ -48,11 +48,31 @@ public static class Describe
         return string.Join(Environment.NewLine, lines);
     }
 
-    public static IEnumerable<string> Warnings(OperationResult result) => result.Warnings.Select(w => Loc.Of(w.Code, w.Value));
+    public static IEnumerable<string> Warnings(IEnumerable<OperationWarning> warnings) => warnings.Select(w => Loc.Of(w.Code, w.Value));
+
+    /// <summary>Errors and warnings of a past change.</summary>
+    public static IEnumerable<string> Details(HistoryEntry entry)
+    {
+        if (entry.Error is { } error)
+        {
+            yield return Loc.Of(error);
+        }
+
+        if (!string.IsNullOrWhiteSpace(entry.ErrorDetail))
+        {
+            yield return Loc.Format("Result_Detail", entry.ErrorDetail.Trim());
+        }
+
+        foreach (var warning in Warnings(entry.Warnings))
+        {
+            yield return warning;
+        }
+    }
 
     /// <summary>One-line summary such as "192.168.1.10/24 via 192.168.1.1 · DNS 1.1.1.1".</summary>
-    public static string Settings(Ipv4Settings ipv4, DnsSettings dns)
+    public static string Settings(NetworkProfile profile)
     {
+        var (ipv4, ipv6, dns) = (profile.Ipv4, profile.Ipv6, profile.Dns);
         var parts = new List<string>
         {
             ipv4.Mode switch
@@ -62,6 +82,15 @@ public static class Describe
                 _ => Loc.Get("Profile_Ipv4Unchanged"),
             },
         };
+        if (ipv6.Mode == Ipv6Mode.Static)
+        {
+            parts.Add(WithGateway(string.Join(", ", ipv6.Addresses), ipv6.Gateway));
+        }
+        else if (ipv6.Mode == Ipv6Mode.Automatic)
+        {
+            parts.Add(Loc.Get("Profile_Ipv6Automatic"));
+        }
+
         if (dns.Mode == DnsMode.Manual)
         {
             parts.Add(Loc.Format("Profile_Dns", string.Join(", ", dns.Servers)));
@@ -79,12 +108,16 @@ public static class Describe
         var servers = snapshot.Dns.StaticIpv4Servers.Concat(snapshot.Dns.StaticIpv6Servers).ToList();
         var ipv4 = snapshot.Ipv4 switch
         {
+            { DhcpEnabled: true, StaticAddresses.Count: > 0 } state => $"{Loc.Get("Profile_Dhcp")} + {string.Join(", ", state.StaticAddresses)}",
             { DhcpEnabled: true } => Loc.Get("Profile_Dhcp"),
             { StaticAddresses.Count: 0 } => Loc.Get("Value_NoAddress"),
             var state => WithGateway(string.Join(", ", state.StaticAddresses), state.Gateways.FirstOrDefault()?.NextHop),
         };
         var dns = servers.Count == 0 ? Loc.Get("Profile_DnsAutomatic") : Loc.Format("Profile_Dns", string.Join(", ", servers));
-        return $"{ipv4} · {dns}";
+        var ipv6 = snapshot.Ipv6?.StaticAddresses is { Count: > 0 } addresses
+            ? $" · {WithGateway(string.Join(", ", addresses), snapshot.Ipv6.StaticGateways?.FirstOrDefault()?.NextHop)}"
+            : string.Empty;
+        return $"{ipv4}{ipv6} · {dns}";
     }
 
     public static string Speed(ulong bitsPerSecond) => bitsPerSecond switch

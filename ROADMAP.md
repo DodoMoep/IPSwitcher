@@ -16,7 +16,7 @@ Aufgaben sind erst abgehakt, wenn sie implementiert **und** überprüft sind. Re
 - [x] Schreiboperationen in einer isolierten Umgebung geprüft (Windows Sandbox, 07.12.2026)
 - [ ] **Freigabekriterium:** Prüfung auf einem System mit aktivem UAC und echter Netzwerkkarte
 
-In der Sandbox bestehen alle 11 Integrationstests. Außerdem wurde dort die App selbst bedient: Profil anwenden und
+In der Sandbox bestehen alle Integrationstests. Außerdem wurde dort die App selbst bedient: Profil anwenden und
 Sicherung wiederherstellen, jeweils über den Helper. Die Sandbox kann Folgendes nicht nachstellen, deshalb ist es offen:
 
 1. UAC ist dort abgeschaltet. Zu prüfen: Abfrage bestätigen, ablehnen, mit einem anderen Administratorkonto bestätigen.
@@ -25,13 +25,18 @@ Sicherung wiederherstellen, jeweils über den Helper. Die Sandbox kann Folgendes
 
 ## Phase 2 – Erweiterte Profilverwaltung (Version 1.1)
 
-- [ ] Automatischer Rollback mit Countdown, siehe [docs/RECOVERY.md](docs/RECOVERY.md)
-- [ ] Modus „Zusätzliche IP-Adresse“ samt DHCP-Erkennung und gezieltem Entfernen
-- [ ] Kategorien, Favoriten, Farbe, Symbol, Sortierung und Filter
-- [ ] Import und Export mit Konfliktauswahl, vollständige Sicherung der Anwendungsdaten
-- [ ] Verlauf mit vorheriger und neuer Konfiguration, Ergebnis und Fehlern
-- [ ] IPv6-Konfiguration
-- [ ] System-Tray, Autostart
+- [x] Automatischer Rollback mit Countdown, siehe [docs/RECOVERY.md](docs/RECOVERY.md)
+- [x] Modus „Zusätzliche IP-Adresse“ samt DHCP-Erkennung und gezieltem Entfernen
+- [x] Kategorien, Favoriten, Farbe, Symbol, Sortierung und Filter
+- [x] Import und Export mit Konfliktauswahl, vollständige Sicherung der Anwendungsdaten
+- [x] Verlauf mit vorheriger und neuer Konfiguration, Ergebnis und Fehlern
+- [x] IPv6-Konfiguration
+- [x] System-Tray, Autostart
+
+Geprüft am 07.12.2026 in Windows Sandbox: alle 13 Integrationstests sowie mit der echten App Ablauf ohne Bestätigung,
+Absturz der App, Absturz von App und Helper und eine Zusatzadresse neben DHCP. Von Hand noch zu prüfen: Rechtsklick auf
+das Tray-Symbol und der automatische Start nach einer Windows-Anmeldung. Die offenen Freigabekriterien aus Phase 1
+gelten auch für Version 1.1.
 
 ## Phase 3 – Netzwerkdiagnose (Version 1.2)
 

@@ -22,6 +22,16 @@ public interface IUserInterface
     /// <summary>Shows the profile editor and returns true if the user accepted valid input.</summary>
     bool ShowEditor(ProfileEditorViewModel editor);
 
+    bool ShowExport(ExportViewModel export);
+
+    bool ShowImport(ImportViewModel import);
+
+    /// <returns>The chosen path, or null if cancelled.</returns>
+    string? ChooseFileToSave(string suggestedName);
+
+    /// <inheritdoc cref="ChooseFileToSave"/>
+    string? ChooseFileToOpen();
+
     /// <summary>Lets the user review and apply a change.</summary>
     /// <param name="change">Null lets the user choose a profile.</param>
     /// <param name="interfaceGuid">Preselected interface.</param>

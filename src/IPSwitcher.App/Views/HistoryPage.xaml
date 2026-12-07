@@ -1,0 +1,88 @@
+<Page
+  x:Class="IPSwitcher.App.Views.HistoryPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization"
+  ScrollViewer.CanContentScroll="False">
+  <DockPanel Margin="24,16">
+    <TextBlock DockPanel.Dock="Top" Style="{StaticResource PageTitle}" Text="{l:Loc Nav_History}" />
+    <TextBlock
+      DockPanel.Dock="Top"
+      Style="{StaticResource Secondary}"
+      Text="{l:Loc History_Empty}"
+      Visibility="{Binding IsEmpty, Converter={StaticResource VisibleIf}}" />
+    <!-- Up to 500 entries, therefore virtualized. -->
+    <ItemsControl Focusable="False" ItemsSource="{Binding Entries}" VirtualizingPanel.ScrollUnit="Pixel">
+      <ItemsControl.Template>
+        <ControlTemplate TargetType="ItemsControl">
+          <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
+            <ItemsPresenter />
+          </ScrollViewer>
+        </ControlTemplate>
+      </ItemsControl.Template>
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <ui:Card Margin="0,0,12,6">
+            <DockPanel>
+              <StackPanel VerticalAlignment="Center" DockPanel.Dock="Right">
+                <ui:Button
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding DataContext.RestoreBeforeCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  CommandParameter="{Binding}"
+                  Content="{l:Loc History_RestoreBefore}"
+                  Visibility="{Binding Before, Converter={StaticResource VisibleIf}}" />
+                <ui:Button
+                  Margin="0,6,0,0"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding DataContext.RestoreAfterCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  CommandParameter="{Binding}"
+                  Content="{l:Loc History_RestoreAfter}"
+                  Visibility="{Binding CanApplyAgain, Converter={StaticResource VisibleIf}}" />
+              </StackPanel>
+              <StackPanel Margin="0,0,12,0">
+                <TextBlock Style="{StaticResource ItemTitle}" Text="{Binding Reason}" />
+                <TextBlock Style="{StaticResource Secondary}" Text="{Binding Title}" />
+                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap">
+                  <TextBlock.Style>
+                    <Style BasedOn="{StaticResource Secondary}" TargetType="TextBlock">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsProblem}" Value="True">
+                          <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <Grid Margin="0,6,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Style="{StaticResource Secondary}" Text="{l:Loc History_Before}" Visibility="{Binding Before, Converter={StaticResource VisibleIf}}" />
+                  <TextBlock Grid.Column="1" Style="{StaticResource Body}" Text="{Binding Before}" Visibility="{Binding Before, Converter={StaticResource VisibleIf}}" />
+                  <TextBlock Grid.Row="1" Style="{StaticResource Secondary}" Text="{l:Loc History_After}" Visibility="{Binding After, Converter={StaticResource VisibleIf}}" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Body}" Text="{Binding After}" Visibility="{Binding After, Converter={StaticResource VisibleIf}}" />
+                </Grid>
+                <TextBlock
+                  Margin="0,6,0,0"
+                  Style="{StaticResource Secondary}"
+                  Text="{Binding Detail}"
+                  Visibility="{Binding Detail, Converter={StaticResource VisibleIf}}" />
+              </StackPanel>
+            </DockPanel>
+          </ui:Card>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </DockPanel>
+</Page>

@@ -31,10 +31,18 @@ public interface INetworkWriter
 /// <summary>Runs one operation in the elevated helper.</summary>
 public interface IPrivilegedNetworkClient
 {
-    /// <param name="saveBackup">
-    /// Stores the state captured by the helper. The helper changes nothing until this has completed successfully.
-    /// </param>
-    Task<OperationResult> ExecuteAsync(HelperRequest request, Func<InterfaceSnapshot, Task> saveBackup);
+    Task<OperationResult> ExecuteAsync(HelperRequest request, IChangeParticipant participant);
+}
+
+/// <summary>What the helper needs from the app while a change is running.</summary>
+public interface IChangeParticipant
+{
+    /// <summary>Stores the state captured by the helper, which changes nothing until this has completed successfully.</summary>
+    Task SaveBackupAsync(InterfaceSnapshot snapshot);
+
+    /// <summary>Asks whether to keep the change.</summary>
+    /// <param name="cancellationToken">Cancelled when the helper has decided by itself because the time is up.</param>
+    Task<bool> ConfirmAsync(TimeSpan timeLimit, CancellationToken cancellationToken);
 }
 
 public interface IRemoteSessionDetector

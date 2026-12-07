@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using IPSwitcher.App.Localization;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
+using IPSwitcher.Core.Profiles;
 using IPSwitcher.Core.Validation;
 
 namespace IPSwitcher.Tests;
@@ -24,6 +25,13 @@ public partial class LocalizationTests
     [InlineData(typeof(AdapterStatus))]
     [InlineData(typeof(AppLanguage))]
     [InlineData(typeof(AppTheme))]
+    [InlineData(typeof(ApplyMode))]
+    [InlineData(typeof(ConfirmationMode))]
+    [InlineData(typeof(ImportConflictMode))]
+    [InlineData(typeof(Ipv6Mode))]
+    [InlineData(typeof(ProfileColor))]
+    [InlineData(typeof(ProfileIcon))]
+    [InlineData(typeof(ProfileSort))]
     [InlineData(typeof(ChangeReason))]
     [InlineData(typeof(ConflictCode))]
     [InlineData(typeof(DnsMode))]
@@ -35,6 +43,24 @@ public partial class LocalizationTests
     [InlineData(typeof(ValidationCode))]
     public void Every_code_has_a_text(Type enumType) =>
         Assert.All(Enum.GetNames(enumType), name => Assert.Contains($"{enumType.Name}_{name}", _english.Keys));
+
+    [Fact]
+    public void Every_status_has_a_text_in_the_history() =>
+        Assert.All(Enum.GetNames<OperationStatus>(), name => Assert.Contains($"History_{name}", _english.Keys));
+
+    /// <summary>A missing key would only show up when the window is opened.</summary>
+    [Fact]
+    public void Every_key_used_in_xaml_and_code_exists()
+    {
+        var source = Path.Combine(FindRepository(), "src", "IPSwitcher.App");
+        var keys = Directory.EnumerateFiles(source, "*.*", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && Path.GetExtension(f) is ".xaml" or ".cs")
+            .SelectMany(f => KeyPattern().Matches(File.ReadAllText(f)))
+            .Select(m => m.Groups[1].Value)
+            .ToHashSet();
+        Assert.True(keys.Count > 100);
+        Assert.Empty(keys.Except(_english.Keys));
+    }
 
     [Fact]
     public void Every_kind_of_step_has_a_text()
@@ -80,6 +106,20 @@ public partial class LocalizationTests
         Loc.Resources.GetResourceSet(culture, createIfNotExists: true, tryParents: false)!
             .Cast<DictionaryEntry>()
             .ToDictionary(e => (string)e.Key, e => (string)e.Value!);
+
+    private static string FindRepository()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "IPSwitcher.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new DirectoryNotFoundException("The repository was not found.");
+    }
+
+    [GeneratedRegex("""(?:l:Loc |Loc\.(?:Get|Format)\(\s*")(\w+)""")]
+    private static partial Regex KeyPattern();
 
     private static IEnumerable<string> Placeholders(string text) => PlaceholderPattern().Matches(text).Select(m => m.Value).Order();
 

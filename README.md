@@ -8,16 +8,21 @@ zwischen Kundennetzen wechseln oder Geräte mit statischen Adressen einrichten.
 
 Die Anwendung arbeitet vollständig lokal, ohne Konto, Cloud oder Telemetrie.
 
-> **Stand:** Phase 1 (MVP) ist implementiert und in Windows Sandbox geprüft, aber noch nicht freigegeben. Offen ist die
+> **Stand:** Die Phasen 1 und 2 sind implementiert und in Windows Sandbox geprüft, aber noch nicht freigegeben. Offen ist die
 > Prüfung mit UAC-Abfrage und echter Netzwerkkarte, siehe [ROADMAP.md](ROADMAP.md).
 
 ## Funktionen
 
 - Alle Netzwerkinterfaces mit vollständiger Konfiguration, automatisch aktualisiert
-- Profile für IPv4 (DHCP oder statisch, mehrere Adressen) und DNS, unabhängig vom Interface
+- Profile für IPv4, IPv6 und DNS, unabhängig vom Interface
+- Zusätzliche Adressen hinzufügen und entfernen, auch neben aktivem DHCP
+- Kategorien, Favoriten, Farben und Symbole, Suche und Sortierung
 - Vorschau der Änderungen und Warnungen vor dem Anwenden
 - Automatische Sicherung vor jeder Änderung, Überprüfung danach, Zurücksetzen bei Fehlern
-- Sicherungen jederzeit wiederherstellen
+- Optionaler Countdown: Ohne Bestätigung wird die Änderung zurückgesetzt, auch wenn die App abstürzt
+- Verlauf aller Änderungen, frühere Konfigurationen wiederherstellen
+- Import und Export von Profilen, vollständige Sicherung der Anwendungsdaten
+- Schnellzugriff über den Infobereich, optional Start mit Windows
 - Interface aktivieren, deaktivieren, umbenennen, DHCP-Lease erneuern
 - Deutsch und Englisch, helles und dunkles Design
 
@@ -26,7 +31,7 @@ Die Anwendung arbeitet vollständig lokal, ohne Konto, Cloud oder Telemetrie.
 1. **Profil anlegen:** „Profile“ → „Neues Profil“, oder unter „Netzwerkinterfaces“ im Menü „⋯“ die aktuelle
    Konfiguration als Profil speichern.
 2. **Anwenden:** Profil und Interface wählen, Änderungen prüfen, „Anwenden“. Windows fragt nach Administratorrechten.
-3. **Zurück:** „DHCP aktivieren“ oder unter „Sicherungen“ den vorherigen Zustand wiederherstellen.
+3. **Zurück:** „DHCP aktivieren“ oder unter „Verlauf“ den vorherigen Zustand wiederherstellen.
 
 Im Feld für Präfix oder Maske sind `24`, `/24` und `255.255.255.0` möglich. `192.168.1.10/24` lässt sich direkt in das
 Adressfeld einfügen.

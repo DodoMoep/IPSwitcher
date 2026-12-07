@@ -3,7 +3,11 @@ using IPSwitcher.App.Localization;
 namespace IPSwitcher.App.ViewModels;
 
 /// <summary>Entry of a combo box.</summary>
-public sealed record Option<T>(T Value, string Text);
+public sealed record Option<T>(T Value, string Text)
+{
+    /// <summary>Read out by screen readers.</summary>
+    public override string ToString() => Text;
+}
 
 public static class Options
 {

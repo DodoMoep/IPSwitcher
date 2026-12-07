@@ -42,6 +42,14 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
             }
 
             before = adapter.Configuration;
+
+            // From here on the target is complete, so it stays the same however often the plan is repeated.
+            target = target.Resolve(before);
+            if (target.Ipv6Mode != Ipv6Mode.Unchanged && before.Ipv6 is null)
+            {
+                return OperationResult.NothingChanged(OperationErrorCode.Ipv6Unavailable);
+            }
+
             if (!await saveBackup(before).ConfigureAwait(false))
             {
                 return OperationResult.NothingChanged(OperationErrorCode.BackupFailed);
@@ -60,7 +68,9 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
         catch (Exception exception)
         {
             log.Add($"Failed: {exception.Message}");
-            return await RollBackAsync(interfaceGuid, before, exception, log).ConfigureAwait(false);
+            var error = exception is VerificationException ? OperationErrorCode.VerificationFailed : OperationErrorCode.ChangeFailed;
+            var restored = await RestoreAsync(interfaceGuid, before, OperationStatus.FailedRolledBack, log).ConfigureAwait(false);
+            return restored with { Error = error, ErrorDetail = exception.Message };
         }
 
         // Routes the user had before must survive as well as those contained in a restored backup.
@@ -68,13 +78,22 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
         var warnings = await RestoreRoutesAsync(interfaceGuid, routes, log).ConfigureAwait(false);
         await RequestLeaseAsync(interfaceGuid, target, log).ConfigureAwait(false);
         warnings.AddRange(await CheckEffectAsync(interfaceGuid, target).ConfigureAwait(false));
-        return new OperationResult { Status = OperationStatus.Succeeded, Warnings = warnings, Log = log };
+        return new OperationResult
+        {
+            Status = OperationStatus.Succeeded,
+            Warnings = warnings,
+            Log = log,
+            FinalState = await ReadStateAsync(interfaceGuid).ConfigureAwait(false),
+        };
     }
 
-    private async Task<OperationResult> RollBackAsync(Guid interfaceGuid, InterfaceSnapshot before, Exception cause, List<string> log)
+    /// <summary>Undoes a successful change that was not confirmed.</summary>
+    /// <param name="status">Reported if the previous state could be restored.</param>
+    public Task<OperationResult> RevertAsync(Guid interfaceGuid, InterfaceSnapshot before, OperationStatus status, OperationResult applied) =>
+        RestoreAsync(interfaceGuid, before, status, [.. applied.Log]);
+
+    private async Task<OperationResult> RestoreAsync(Guid interfaceGuid, InterfaceSnapshot before, OperationStatus status, List<string> log)
     {
-        var error = cause is VerificationException ? OperationErrorCode.VerificationFailed : OperationErrorCode.ChangeFailed;
-        var status = OperationStatus.FailedRolledBack;
         var warnings = new List<OperationWarning>();
         try
         {
@@ -90,7 +109,26 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
             status = OperationStatus.FailedRollbackIncomplete;
         }
 
-        return new OperationResult { Status = status, Error = error, ErrorDetail = cause.Message, Warnings = warnings, Log = log };
+        return new OperationResult
+        {
+            Status = status,
+            Warnings = warnings,
+            Log = log,
+            FinalState = await ReadStateAsync(interfaceGuid).ConfigureAwait(false),
+        };
+    }
+
+    private async Task<InterfaceSnapshot?> ReadStateAsync(Guid interfaceGuid)
+    {
+        try
+        {
+            return (await reader.GetAdapterAsync(interfaceGuid).ConfigureAwait(false))?.Configuration;
+        }
+        catch (Exception)
+        {
+            // Only missing from the history.
+            return null;
+        }
     }
 
     /// <summary>Repeats plan and execution until two consecutive reads show the desired state.</summary>

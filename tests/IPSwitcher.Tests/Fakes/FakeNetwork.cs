@@ -10,7 +10,8 @@ namespace IPSwitcher.Tests.Fakes;
 /// </summary>
 internal sealed class FakeNetwork : INetworkReader, INetworkWriter
 {
-    private readonly ActiveIpv4Address _lease = new("10.0.0.23", 24, AddressOrigin.Dhcp, AddressState.Active);
+    public static readonly ActiveIpv4Address Lease = new("10.0.0.23", 24, AddressOrigin.Dhcp, AddressState.Active);
+
     private int _leaseReadsLeft;
 
     public NetworkAdapterInfo Adapter { get; set; } = TestData.Adapter();
@@ -24,6 +25,9 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
 
     /// <summary>Return true to ignore the step silently.</summary>
     public Func<ConfigurationStep, bool> Ignores { get; set; } = _ => false;
+
+    /// <summary>Behavior of New-NetIPAddress on an interface with DHCP.</summary>
+    public bool AddingDisablesDhcp { get; set; }
 
     public bool RouteFails { get; set; }
 
@@ -50,7 +54,7 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
             {
                 Configuration = configuration with
                 {
-                    Ipv4 = configuration.Ipv4 with { StaticAddresses = [.. configuration.Ipv4.StaticAddresses, new(_lease.Address, 24)] },
+                    Ipv4 = configuration.Ipv4 with { StaticAddresses = [.. configuration.Ipv4.StaticAddresses, new(Lease.Address, 24)] },
                 },
             };
         }
@@ -110,12 +114,19 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
             throw new InvalidOperationException("Simulated failure");
         }
 
-        Adapter = Adapter with { Ipv4Addresses = [_lease] };
+        Adapter = Adapter with { Ipv4Addresses = [Lease, .. Adapter.Ipv4Addresses.Where(a => a.Origin == AddressOrigin.Manual)] };
         return Task.CompletedTask;
     }
 
     private void Apply(ConfigurationStep step)
     {
+        if (step is AddAddressStep { Address.IsIpv6: true } or RemoveAddressStep { Address.IsIpv6: true }
+            or AddGatewayStep { Gateway.IsIpv6: true } or RemoveGatewayStep { Gateway.IsIpv6: true })
+        {
+            Configuration = Configuration with { Ipv6 = ApplyIpv6(Configuration.Ipv6!, step) };
+            return;
+        }
+
         var ipv4 = Configuration.Ipv4;
         var dns = Configuration.Dns;
         switch (step)
@@ -129,7 +140,7 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
                 break;
             case AddAddressStep s:
                 Assert.DoesNotContain(ipv4.StaticAddresses, a => a.Address == s.Address.Address);
-                ipv4 = ipv4 with { StaticAddresses = [.. ipv4.StaticAddresses, s.Address] };
+                ipv4 = ipv4 with { DhcpEnabled = ipv4.DhcpEnabled && !AddingDisablesDhcp, StaticAddresses = [.. ipv4.StaticAddresses, s.Address] };
                 break;
             case RemoveAddressStep s:
                 ipv4 = ipv4 with { StaticAddresses = [.. ipv4.StaticAddresses.Where(a => a != s.Address)] };
@@ -158,9 +169,21 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
         Adapter = Adapter with
         {
             Configuration = Configuration with { Ipv4 = ipv4, Dns = dns },
-            Ipv4Addresses = ipv4.DhcpEnabled
-                ? [new("169.254.1.1", 16, AddressOrigin.LinkLocal, AddressState.Active)]
-                : [.. ipv4.StaticAddresses.Select(a => new ActiveIpv4Address(a.Address, a.PrefixLength, AddressOrigin.Manual, NewAddressState))],
+            Ipv4Addresses =
+            [
+                // A lease stays until DHCP is switched off; switching it on again does not bring one.
+                .. ipv4.DhcpEnabled && Adapter.Ipv4Addresses.Contains(Lease) ? [Lease] : Array.Empty<ActiveIpv4Address>(),
+                .. ipv4.StaticAddresses.Select(a => new ActiveIpv4Address(a.Address, a.PrefixLength, AddressOrigin.Manual, NewAddressState)),
+            ],
         };
     }
+
+    private static Ipv6State ApplyIpv6(Ipv6State ipv6, ConfigurationStep step) => step switch
+    {
+        AddAddressStep s => ipv6 with { Addresses = [.. ipv6.Addresses, new(s.Address.Address, s.Address.PrefixLength, AddressOrigin.Manual)] },
+        RemoveAddressStep s => ipv6 with { Addresses = [.. ipv6.Addresses.Where(a => a.Address != s.Address.Address)] },
+        AddGatewayStep s => ipv6 with { StaticGateways = [.. ipv6.StaticGateways!, s.Gateway with { Metric = s.Gateway.Metric ?? 256 }] },
+        RemoveGatewayStep s => ipv6 with { StaticGateways = [.. ipv6.StaticGateways!.Where(g => g != s.Gateway)] },
+        _ => throw new NotSupportedException(),
+    };
 }

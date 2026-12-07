@@ -7,10 +7,16 @@ public static class ConfigurationPlanner
 {
     public static IReadOnlyList<ConfigurationStep> Plan(InterfaceSnapshot current, InterfaceTarget target)
     {
+        target = target.Resolve(current);
         var steps = new List<ConfigurationStep>();
         if (target.Ipv4Mode != Ipv4Mode.Unchanged)
         {
             PlanIpv4(current.Ipv4, target, steps);
+        }
+
+        if (target.Ipv6Mode != Ipv6Mode.Unchanged && current.Ipv6 is { } ipv6)
+        {
+            PlanIpv6(ipv6, target, steps);
         }
 
         PlanMetric(current.Ipv4, target.InterfaceMetric, steps);
@@ -38,11 +44,27 @@ public static class ConfigurationPlanner
             steps.Add(new SetDhcpStep(true));
         }
 
-        steps.AddRange(current.StaticAddresses.Except(target.Addresses).Select(address => new RemoveAddressStep(address)));
-        steps.AddRange(target.Addresses.Except(current.StaticAddresses).Select(address => new AddAddressStep(address)));
+        // Addresses next to DHCP are created through an API that cannot set SkipAsSource, so it must not count there.
+        var currentAddresses = useDhcp ? WithoutFlags(current.StaticAddresses) : current.StaticAddresses;
+        var wantedAddresses = useDhcp ? WithoutFlags(target.Addresses) : target.Addresses;
+        steps.AddRange(currentAddresses.Except(wantedAddresses).Select(address => new RemoveAddressStep(address)));
+        steps.AddRange(wantedAddresses.Except(currentAddresses).Select(address => new AddAddressStep(address)));
         steps.AddRange(target.Gateways
             .Where(wanted => !current.Gateways.Any(existing => Matches(existing, wanted)))
             .Select(gateway => new AddGatewayStep(gateway)));
+    }
+
+    private static List<AddressEntry> WithoutFlags(IReadOnlyList<AddressEntry> addresses) =>
+        [.. addresses.Select(a => a with { SkipAsSource = false })];
+
+    /// <summary>Manual entries coexist with automatic ones, so unlike IPv4 there is no mode to switch.</summary>
+    private static void PlanIpv6(Ipv6State current, InterfaceTarget target, List<ConfigurationStep> steps)
+    {
+        var gateways = current.StaticGateways ?? [];
+        steps.AddRange(gateways.Where(g => !target.Ipv6Gateways.Any(w => Matches(g, w))).Select(g => new RemoveGatewayStep(g)));
+        steps.AddRange(current.StaticAddresses.Except(target.Ipv6Addresses).Select(a => new RemoveAddressStep(a)));
+        steps.AddRange(target.Ipv6Addresses.Except(current.StaticAddresses).Select(a => new AddAddressStep(a)));
+        steps.AddRange(target.Ipv6Gateways.Where(w => !gateways.Any(g => Matches(g, w))).Select(w => new AddGatewayStep(w)));
     }
 
     private static bool Matches(GatewayEntry existing, GatewayEntry wanted) =>

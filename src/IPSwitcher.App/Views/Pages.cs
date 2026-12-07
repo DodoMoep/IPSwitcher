@@ -30,14 +30,23 @@ public partial class ProfilesPage : Page
     }
 }
 
-public partial class BackupsPage : Page
+public partial class CategoriesPage : Page
 {
-    public BackupsPage(BackupsViewModel viewModel)
+    public CategoriesPage(CategoriesViewModel viewModel)
+    {
+        DataContext = viewModel;
+        InitializeComponent();
+    }
+}
+
+public partial class HistoryPage : Page
+{
+    public HistoryPage(HistoryViewModel viewModel)
     {
         DataContext = viewModel;
         InitializeComponent();
 
-        // Every change adds a backup, so the list is read again on each visit.
+        // Every change adds an entry, so the list is read again on each visit.
         Loaded += (_, _) => viewModel.LoadCommand.Execute(null);
     }
 }

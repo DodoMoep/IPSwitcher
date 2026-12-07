@@ -18,6 +18,7 @@ public sealed partial class InterfacesViewModel : ObservableObject
         _settings = settings;
         _actions = actions;
         monitor.Changed += (_, _) => ui.Post(Update);
+        settings.Changed += (_, _) => ui.Post(OnSettingsChanged);
         Update();
     }
 
@@ -56,9 +57,17 @@ public sealed partial class InterfacesViewModel : ObservableObject
 
     private async void UpdateFilterAsync(Func<AppSettings, AppSettings> change)
     {
-        var saving = _settings.UpdateAsync(change);
+        if (change(_settings.Current) != _settings.Current)
+        {
+            await _settings.UpdateAsync(change);
+        }
+    }
+
+    private void OnSettingsChanged()
+    {
+        OnPropertyChanged(nameof(ShowVirtual));
+        OnPropertyChanged(nameof(ShowInactive));
         Update();
-        await saving;
     }
 
     private void Update()

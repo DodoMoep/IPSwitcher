@@ -13,7 +13,7 @@ internal static class ConfigurationRules
 
     private const int MaxRoutes = 1024;
 
-    public static IEnumerable<ValidationIssue> Addresses(IReadOnlyList<Ipv4AddressEntry> addresses)
+    public static IEnumerable<ValidationIssue> Addresses(IReadOnlyList<AddressEntry> addresses)
     {
         if (addresses.Count > MaxEntries)
         {
@@ -31,7 +31,7 @@ internal static class ConfigurationRules
         }
     }
 
-    public static IEnumerable<ValidationIssue> Gateway(string gateway, IReadOnlyList<Ipv4AddressEntry> addresses)
+    public static IEnumerable<ValidationIssue> Gateway(string gateway, IReadOnlyList<AddressEntry> addresses)
     {
         if (!Ipv4.TryParse(gateway, out var address) || !Ipv4.IsAssignable(address))
         {
@@ -56,6 +56,52 @@ internal static class ConfigurationRules
         {
             // Unusual but legitimate, for example with some hosting providers.
             yield return new(ValidationCode.GatewayOutsideSubnets, ValidationField.Gateway, gateway, Severity: ValidationSeverity.Warning);
+        }
+    }
+
+    public static IEnumerable<ValidationIssue> Ipv6Addresses(IReadOnlyList<AddressEntry> addresses)
+    {
+        if (addresses.Count > MaxEntries)
+        {
+            yield return new(ValidationCode.TooManyEntries, ValidationField.Ipv6Addresses);
+            yield break;
+        }
+
+        var seen = new HashSet<IPAddress>();
+        for (var i = 0; i < addresses.Count; i++)
+        {
+            foreach (var code in Ipv6Address(addresses[i], seen))
+            {
+                yield return new(code, ValidationField.Ipv6Addresses, addresses[i].Address, i);
+            }
+        }
+    }
+
+    public static IEnumerable<ValidationIssue> Ipv6Gateway(string gateway, IReadOnlyList<AddressEntry> addresses)
+    {
+        if (!TryParseIpv6(gateway, out var address) || !IsAssignableIpv6(address))
+        {
+            yield return new(ValidationCode.InvalidIpv6Gateway, ValidationField.Ipv6Gateway, gateway);
+            yield break;
+        }
+
+        var subnets = new List<(IPAddress Address, int PrefixLength)>();
+        foreach (var entry in addresses)
+        {
+            if (entry.PrefixLength is >= 1 and <= 128 && TryParseIpv6(entry.Address, out var parsed))
+            {
+                subnets.Add((parsed, entry.PrefixLength));
+            }
+        }
+
+        if (subnets.Any(s => s.Address.Equals(address)))
+        {
+            yield return new(ValidationCode.GatewayEqualsAddress, ValidationField.Ipv6Gateway, gateway);
+        }
+        else if (!address.IsIPv6LinkLocal && subnets.Count > 0 && !subnets.Any(s => SharesPrefix(s.Address, address, s.PrefixLength)))
+        {
+            // A link-local gateway is always reachable and the usual case.
+            yield return new(ValidationCode.GatewayOutsideSubnets, ValidationField.Ipv6Gateway, gateway, Severity: ValidationSeverity.Warning);
         }
     }
 
@@ -114,7 +160,7 @@ internal static class ConfigurationRules
         }
     }
 
-    private static IEnumerable<ValidationCode> Address(Ipv4AddressEntry entry, HashSet<uint> seen)
+    private static IEnumerable<ValidationCode> Address(AddressEntry entry, HashSet<uint> seen)
     {
         if (!Ipv4.TryParse(entry.Address, out var address))
         {
@@ -148,6 +194,62 @@ internal static class ConfigurationRules
                 yield return ValidationCode.AddressIsBroadcastAddress;
             }
         }
+    }
+
+    private static IEnumerable<ValidationCode> Ipv6Address(AddressEntry entry, HashSet<IPAddress> seen)
+    {
+        if (!TryParseIpv6(entry.Address, out var address))
+        {
+            yield return ValidationCode.InvalidIpv6Address;
+            yield break;
+        }
+
+        if (!IsAssignableIpv6(address))
+        {
+            yield return ValidationCode.AddressNotAssignable;
+        }
+
+        if (!seen.Add(address))
+        {
+            yield return ValidationCode.DuplicateAddress;
+        }
+
+        if (entry.PrefixLength is < 1 or > 128)
+        {
+            yield return ValidationCode.InvalidIpv6PrefixLength;
+        }
+    }
+
+    /// <summary>A scope ID would tie the configuration to an interface index.</summary>
+    private static bool TryParseIpv6(string text, out IPAddress address)
+    {
+        address = IPAddress.IPv6None;
+        if (text.Contains('%') || !AnyIpAddress.TryNormalize(text, out var normalized, out var isIpv6) || !isIpv6)
+        {
+            return false;
+        }
+
+        address = IPAddress.Parse(normalized);
+        return true;
+    }
+
+    private static bool IsAssignableIpv6(IPAddress address) =>
+        !address.IsIPv6Multicast && !address.IsIPv4MappedToIPv6
+        && !address.Equals(IPAddress.IPv6Any) && !address.Equals(IPAddress.IPv6Loopback);
+
+    private static bool SharesPrefix(IPAddress first, IPAddress second, int prefixLength)
+    {
+        var a = first.GetAddressBytes();
+        var b = second.GetAddressBytes();
+        for (var bit = 0; bit < prefixLength; bit++)
+        {
+            if (((a[bit / 8] ^ b[bit / 8]) & (0x80 >> (bit % 8))) != 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool IsValidLabel(string label) =>

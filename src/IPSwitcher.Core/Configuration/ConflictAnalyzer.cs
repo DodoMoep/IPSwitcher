@@ -29,7 +29,10 @@ public sealed class ConflictAnalyzer(IRemoteSessionDetector remoteSessions)
             warnings.Add(new(ConflictCode.RemoteSession));
         }
 
-        if (target.Ipv4Mode != Ipv4Mode.Static)
+        IReadOnlyList<AddressEntry> addresses = target.Ipv4Mode == Ipv4Mode.Static
+            ? target.Addresses
+            : [.. target.AddedAddresses.Where(a => !a.IsIpv6)];
+        if (addresses.Count == 0)
         {
             return warnings;
         }
@@ -41,13 +44,13 @@ public sealed class ConflictAnalyzer(IRemoteSessionDetector remoteSessions)
                 warnings.Add(new(ConflictCode.MultipleDefaultGateways, other.Name, other.Ipv4Gateways[0]));
             }
 
-            warnings.AddRange(target.Addresses.Select(a => FindAddressConflict(a, other)).OfType<ConflictWarning>());
+            warnings.AddRange(addresses.Select(a => FindAddressConflict(a, other)).OfType<ConflictWarning>());
         }
 
         return warnings;
     }
 
-    private static ConflictWarning? FindAddressConflict(Ipv4AddressEntry wanted, NetworkAdapterInfo other)
+    private static ConflictWarning? FindAddressConflict(AddressEntry wanted, NetworkAdapterInfo other)
     {
         if (!Ipv4.TryParse(wanted.Address, out var address))
         {

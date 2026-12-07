@@ -1,7 +1,10 @@
 namespace IPSwitcher.Core.Models;
 
-public sealed record Ipv4AddressEntry(string Address, int PrefixLength)
+/// <summary>An IPv4 or IPv6 address in canonical form, without a scope ID.</summary>
+public sealed record AddressEntry(string Address, int PrefixLength)
 {
+    public bool IsIpv6 => Address.Contains(':');
+
     /// <summary>Windows never picks such an address as the source of outgoing connections.</summary>
     public bool SkipAsSource { get; init; }
 
@@ -9,7 +12,10 @@ public sealed record Ipv4AddressEntry(string Address, int PrefixLength)
 }
 
 /// <param name="Metric">Null means the Windows default when adding, and any metric when comparing.</param>
-public sealed record GatewayEntry(string NextHop, int? Metric = null);
+public sealed record GatewayEntry(string NextHop, int? Metric = null)
+{
+    public bool IsIpv6 => NextHop.Contains(':');
+}
 
 public sealed record StaticRoute(string DestinationPrefix, string NextHop, int Metric);
 
@@ -29,7 +35,7 @@ public sealed record Ipv4State
     public required bool DhcpEnabled { get; init; }
 
     /// <summary>Configured addresses. A DHCP lease is not part of the configuration.</summary>
-    public IReadOnlyList<Ipv4AddressEntry> StaticAddresses { get; init; } = [];
+    public IReadOnlyList<AddressEntry> StaticAddresses { get; init; } = [];
 
     /// <summary>Configured default gateways, not those provided by DHCP.</summary>
     public IReadOnlyList<GatewayEntry> Gateways { get; init; } = [];
@@ -43,9 +49,18 @@ public sealed record Ipv6State
 {
     public required bool DhcpEnabled { get; init; }
 
+    /// <summary>All addresses in effect, including automatically configured ones.</summary>
     public IReadOnlyList<Ipv6AddressEntry> Addresses { get; init; } = [];
 
+    /// <summary>All default gateways in effect, including those from router advertisements.</summary>
     public IReadOnlyList<GatewayEntry> Gateways { get; init; } = [];
+
+    /// <summary>Manually configured gateways. Null in backups from phase 1, which did not record them.</summary>
+    public IReadOnlyList<GatewayEntry>? StaticGateways { get; init; }
+
+    /// <summary>The scope ID of a link-local address is an interface index and therefore not part of the configuration.</summary>
+    public IReadOnlyList<AddressEntry> StaticAddresses =>
+        [.. Addresses.Where(a => a.Origin == AddressOrigin.Manual).Select(a => new AddressEntry(a.Address.Split('%')[0], a.PrefixLength))];
 
     public int InterfaceMetric { get; init; }
 

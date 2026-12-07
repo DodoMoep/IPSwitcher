@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using IPSwitcher.App.Services;
 using IPSwitcher.Core.Models;
@@ -15,6 +16,7 @@ public partial class MainWindow : FluentWindow
 
     private readonly SettingsService _settings;
     private AppTheme? _appliedTheme;
+    private Type _startPage = typeof(OverviewPage);
 
     public MainWindow(SettingsService settings, INavigationViewPageProvider pages, ISnackbarService snackbar)
     {
@@ -23,22 +25,48 @@ public partial class MainWindow : FluentWindow
         Navigation.SetPageProviderService(pages);
         snackbar.SetSnackbarPresenter(Snackbar);
         settings.Changed += (_, _) => ApplyTheme();
-        Loaded += (_, _) =>
-        {
-            ApplyTheme();
-            Navigation.Navigate(typeof(OverviewPage));
-        };
+        Loaded += (_, _) => Navigation.Navigate(_startPage);
+
+        // Not on Loaded: dialogs can appear while this window has never been shown.
+        ApplyTheme();
         SizeChanged += OnSizeChanged;
+    }
+
+    public void ShowPage(Type page)
+    {
+        if (IsLoaded)
+        {
+            Navigation.Navigate(page);
+        }
+        else
+        {
+            _startPage = page;
+        }
+
+        BringToFront();
     }
 
     public void BringToFront()
     {
+        Show();
         if (WindowState == WindowState.Minimized)
         {
             WindowState = WindowState.Normal;
         }
 
         Activate();
+    }
+
+    /// <summary>With the notification area enabled, only its menu ends the app.</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (_settings.Current.CloseToTray)
+        {
+            e.Cancel = true;
+            Hide();
+        }
+
+        base.OnClosing(e);
     }
 
     private void ApplyTheme()

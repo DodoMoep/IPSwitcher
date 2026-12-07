@@ -6,6 +6,12 @@ public enum ChangeReason
     ManualChange,
     DhcpEnabled,
     Restore,
+    AddressesAdded,
+    AddressesRemoved,
+    AdapterEnabled,
+    AdapterDisabled,
+    AdapterRenamed,
+    LeaseRenewed,
 }
 
 public sealed record ConfigurationBackup

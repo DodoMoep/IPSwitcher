@@ -4,9 +4,14 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   xmlns:l="clr-namespace:IPSwitcher.App.Localization">
+  <Page.Resources>
+    <Style x:Key="SettingCard" BasedOn="{StaticResource {x:Type ui:Card}}" TargetType="ui:Card">
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+  </Page.Resources>
   <StackPanel Margin="24,16">
     <TextBlock Style="{StaticResource PageTitle}" Text="{l:Loc Nav_Settings}" />
-    <ui:Card Margin="0,0,0,6">
+    <ui:Card Style="{StaticResource SettingCard}">
       <DockPanel>
         <ComboBox
           Width="240"
@@ -19,7 +24,7 @@
         <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{l:Loc Settings_Theme}" />
       </DockPanel>
     </ui:Card>
-    <ui:Card Margin="0,0,0,6">
+    <ui:Card Style="{StaticResource SettingCard}">
       <DockPanel>
         <ComboBox
           Width="240"
@@ -38,13 +43,62 @@
         </StackPanel>
       </DockPanel>
     </ui:Card>
-    <ui:Card>
+    <ui:Card Style="{StaticResource SettingCard}">
+      <StackPanel>
+        <DockPanel>
+          <ui:ToggleSwitch AutomationProperties.Name="{l:Loc Settings_Confirm}" DockPanel.Dock="Right" IsChecked="{Binding ConfirmChanges}" />
+          <StackPanel Margin="0,0,12,0">
+            <TextBlock Style="{StaticResource Body}" Text="{l:Loc Settings_Confirm}" />
+            <TextBlock Style="{StaticResource Secondary}" Text="{l:Loc Settings_ConfirmText}" />
+          </StackPanel>
+        </DockPanel>
+        <DockPanel Margin="0,12,0,0">
+          <ComboBox
+            Width="240"
+            AutomationProperties.Name="{l:Loc Settings_ConfirmTime}"
+            DisplayMemberPath="Text"
+            DockPanel.Dock="Right"
+            ItemsSource="{Binding Durations}"
+            SelectedValue="{Binding ConfirmationSeconds}"
+            SelectedValuePath="Value" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{l:Loc Settings_ConfirmTime}" />
+        </DockPanel>
+      </StackPanel>
+    </ui:Card>
+    <ui:Card Style="{StaticResource SettingCard}">
+      <DockPanel>
+        <ui:ToggleSwitch AutomationProperties.Name="{l:Loc Settings_Tray}" DockPanel.Dock="Right" IsChecked="{Binding CloseToTray}" />
+        <StackPanel Margin="0,0,12,0">
+          <TextBlock Style="{StaticResource Body}" Text="{l:Loc Settings_Tray}" />
+          <TextBlock Style="{StaticResource Secondary}" Text="{l:Loc Settings_TrayText}" />
+        </StackPanel>
+      </DockPanel>
+    </ui:Card>
+    <ui:Card Style="{StaticResource SettingCard}">
+      <DockPanel>
+        <ui:ToggleSwitch AutomationProperties.Name="{l:Loc Settings_AutoStart}" DockPanel.Dock="Right" IsChecked="{Binding StartWithWindows}" />
+        <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{l:Loc Settings_AutoStart}" />
+      </DockPanel>
+    </ui:Card>
+    <ui:Card Style="{StaticResource SettingCard}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <ui:Button Command="{Binding BackUpCommand}" Content="{l:Loc Settings_BackUp}" />
+          <ui:Button Margin="8,0,0,0" Command="{Binding RestoreCommand}" Content="{l:Loc History_Restore}" />
+        </StackPanel>
+        <StackPanel Margin="0,0,12,0">
+          <TextBlock Style="{StaticResource Body}" Text="{l:Loc Settings_Transfer}" />
+          <TextBlock Style="{StaticResource Secondary}" Text="{l:Loc Settings_TransferText}" />
+        </StackPanel>
+      </DockPanel>
+    </ui:Card>
+    <ui:Card Style="{StaticResource SettingCard}">
       <DockPanel>
         <ui:Button Command="{Binding OpenFolderCommand}" Content="{l:Loc Settings_OpenFolder}" DockPanel.Dock="Right" />
         <StackPanel Margin="0,0,12,0">
           <TextBlock Style="{StaticResource Body}" Text="{l:Loc Settings_Data}" />
           <TextBlock Style="{StaticResource Secondary}" Text="{l:Loc Settings_DataText}" />
-          <TextBlock Style="{StaticResource Secondary}" Text="{Binding DataFolder}" />
+          <TextBlock Style="{StaticResource Secondary}" Text="{Binding DataFolder, Mode=OneWay}" />
         </StackPanel>
       </DockPanel>
     </ui:Card>
