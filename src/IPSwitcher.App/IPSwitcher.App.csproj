@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>IPSwitcher</AssemblyName>
+    <RootNamespace>IPSwitcher.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\IPSwitcher.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>de;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IPSwitcher.Infrastructure\IPSwitcher.Infrastructure.csproj" />
+    <!-- Referenced so that the helper always ends up next to IPSwitcher.exe. -->
+    <ProjectReference Include="..\IPSwitcher.ElevatedHelper\IPSwitcher.ElevatedHelper.csproj" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="WPF-UI" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\IPSwitcher.ico" />
+  </ItemGroup>
+</Project>

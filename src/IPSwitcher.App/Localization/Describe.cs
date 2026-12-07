@@ -1,0 +1,107 @@
+using IPSwitcher.Core.Configuration;
+using IPSwitcher.Core.Models;
+using IPSwitcher.Core.Net;
+using IPSwitcher.Core.Validation;
+
+namespace IPSwitcher.App.Localization;
+
+/// <summary>Turns the codes and records from Core into readable text.</summary>
+public static class Describe
+{
+    public static string Step(ConfigurationStep step) => step switch
+    {
+        SetDhcpStep s => Loc.Get(s.Enabled ? "Step_DhcpOn" : "Step_DhcpOff"),
+        RemoveGatewayStep s => Loc.Format("Step_RemoveGateway", s.Gateway.NextHop),
+        AddGatewayStep s => Loc.Format("Step_AddGateway", s.Gateway.NextHop),
+        RemoveAddressStep s => Loc.Format("Step_RemoveAddress", s.Address),
+        AddAddressStep s => Loc.Format("Step_AddAddress", s.Address),
+        SetInterfaceMetricStep { Metric: null } => Loc.Get("Step_MetricAutomatic"),
+        SetInterfaceMetricStep s => Loc.Format("Step_Metric", s.Metric),
+        SetDnsServersStep { Servers: "" } s => Loc.Format("Step_DnsAutomatic", Family(s.Ipv6)),
+        SetDnsServersStep s => Loc.Format("Step_Dns", Family(s.Ipv6), s.Servers.Replace(",", ", ", StringComparison.Ordinal)),
+        SetDnsSuffixStep { Suffix: "" } => Loc.Get("Step_SuffixRemove"),
+        SetDnsSuffixStep s => Loc.Format("Step_Suffix", s.Suffix),
+        SetDnsRegistrationStep s => Loc.Get(s.Enabled ? "Step_RegistrationOn" : "Step_RegistrationOff"),
+        _ => throw new NotSupportedException(step.GetType().Name),
+    };
+
+    public static string Issue(ValidationIssue issue) => Loc.Of(issue.Code);
+
+    public static string Conflict(ConflictWarning warning) => Loc.Of(warning.Code, warning.InterfaceName, warning.Value);
+
+    public static string Failure(OperationResult result)
+    {
+        var lines = new List<string>();
+        if (result.Error is { } error)
+        {
+            lines.Add(Loc.Of(error));
+        }
+
+        lines.Add(Loc.Of(result.Status));
+        lines.AddRange(Warnings(result));
+        if (!string.IsNullOrWhiteSpace(result.ErrorDetail))
+        {
+            lines.Add(string.Empty);
+            lines.Add(Loc.Format("Result_Detail", result.ErrorDetail.Trim()));
+        }
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    public static IEnumerable<string> Warnings(OperationResult result) => result.Warnings.Select(w => Loc.Of(w.Code, w.Value));
+
+    /// <summary>One-line summary such as "192.168.1.10/24 via 192.168.1.1 · DNS 1.1.1.1".</summary>
+    public static string Settings(Ipv4Settings ipv4, DnsSettings dns)
+    {
+        var parts = new List<string>
+        {
+            ipv4.Mode switch
+            {
+                Ipv4Mode.Dhcp => Loc.Get("Profile_Dhcp"),
+                Ipv4Mode.Static => WithGateway(string.Join(", ", ipv4.Addresses), ipv4.Gateway),
+                _ => Loc.Get("Profile_Ipv4Unchanged"),
+            },
+        };
+        if (dns.Mode == DnsMode.Manual)
+        {
+            parts.Add(Loc.Format("Profile_Dns", string.Join(", ", dns.Servers)));
+        }
+        else if (dns.Mode == DnsMode.Automatic)
+        {
+            parts.Add(Loc.Get("Profile_DnsAutomatic"));
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    public static string Snapshot(InterfaceSnapshot snapshot)
+    {
+        var servers = snapshot.Dns.StaticIpv4Servers.Concat(snapshot.Dns.StaticIpv6Servers).ToList();
+        var ipv4 = snapshot.Ipv4 switch
+        {
+            { DhcpEnabled: true } => Loc.Get("Profile_Dhcp"),
+            { StaticAddresses.Count: 0 } => Loc.Get("Value_NoAddress"),
+            var state => WithGateway(string.Join(", ", state.StaticAddresses), state.Gateways.FirstOrDefault()?.NextHop),
+        };
+        var dns = servers.Count == 0 ? Loc.Get("Profile_DnsAutomatic") : Loc.Format("Profile_Dns", string.Join(", ", servers));
+        return $"{ipv4} · {dns}";
+    }
+
+    public static string Speed(ulong bitsPerSecond) => bitsPerSecond switch
+    {
+        >= 1_000_000_000 => $"{bitsPerSecond / 1e9:0.#} Gbit/s",
+        >= 1_000_000 => $"{bitsPerSecond / 1e6:0.#} Mbit/s",
+        _ => $"{bitsPerSecond / 1e3:0.#} kbit/s",
+    };
+
+    public static string AddressWithMask(ActiveIpv4Address address)
+    {
+        var text = $"{address.Address}/{address.PrefixLength} ({Ipv4.FormatMask(address.PrefixLength)})";
+        return address.State == AddressState.Duplicate ? Loc.Format("Value_Duplicate", text) : text;
+    }
+
+    private static string WithGateway(string addresses, string? gateway) =>
+        string.IsNullOrEmpty(gateway) ? addresses : Loc.Format("Profile_GatewayVia", addresses, gateway);
+
+    private static string Family(bool ipv6) => ipv6 ? "IPv6" : "IPv4";
+}

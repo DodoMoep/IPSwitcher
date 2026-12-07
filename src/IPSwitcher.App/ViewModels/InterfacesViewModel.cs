@@ -1,0 +1,100 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using IPSwitcher.App.Services;
+using IPSwitcher.Core.Abstractions;
+using IPSwitcher.Core.Models;
+
+namespace IPSwitcher.App.ViewModels;
+
+public sealed partial class InterfacesViewModel : ObservableObject
+{
+    private readonly INetworkMonitor _monitor;
+    private readonly SettingsService _settings;
+    private readonly AdapterActions _actions;
+
+    public InterfacesViewModel(INetworkMonitor monitor, SettingsService settings, AdapterActions actions, IUserInterface ui)
+    {
+        _monitor = monitor;
+        _settings = settings;
+        _actions = actions;
+        monitor.Changed += (_, _) => ui.Post(Update);
+        Update();
+    }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<AdapterItem> Adapters { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelection))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyProfileCommand), nameof(EditCommand), nameof(EnableDhcpCommand), nameof(SaveAsProfileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RenewLeaseCommand), nameof(EnableCommand), nameof(DisableCommand), nameof(RenameCommand))]
+    public partial AdapterItem? Selected { get; set; }
+
+    public bool HasSelection => Selected is not null;
+
+    public bool ShowVirtual
+    {
+        get => _settings.Current.ShowVirtualAdapters;
+        set => UpdateFilterAsync(s => s with { ShowVirtualAdapters = value });
+    }
+
+    public bool ShowInactive
+    {
+        get => _settings.Current.ShowInactiveAdapters;
+        set => UpdateFilterAsync(s => s with { ShowInactiveAdapters = value });
+    }
+
+    private bool IsConfigurable => Selected?.IsConfigurable == true;
+
+    private bool CanEnableDhcp => Selected?.CanEnableDhcp == true;
+
+    private bool CanRenew => Selected is { IsConnected: true, UsesDhcp: true };
+
+    private bool CanEnable => Selected?.CanEnable == true;
+
+    private bool CanDisable => Selected?.CanDisable == true;
+
+    private async void UpdateFilterAsync(Func<AppSettings, AppSettings> change)
+    {
+        var saving = _settings.UpdateAsync(change);
+        Update();
+        await saving;
+    }
+
+    private void Update()
+    {
+        var selectedId = Selected?.Adapter.Id;
+        Adapters = [.. _monitor.Adapters
+            .Where(a => ShowVirtual || a.Kind != AdapterKind.Virtual)
+            .Where(a => ShowInactive || a.Status is AdapterStatus.Connected or AdapterStatus.Disconnected)
+            .OrderBy(a => a.Status)
+            .ThenBy(a => a.Kind == AdapterKind.Virtual)
+            .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(a => new AdapterItem(a))];
+        Selected = Adapters.FirstOrDefault(a => a.Adapter.Id == selectedId) ?? Adapters.FirstOrDefault();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsConfigurable))]
+    private void ApplyProfile() => _actions.ApplyProfile(Selected!);
+
+    [RelayCommand(CanExecute = nameof(IsConfigurable))]
+    private void Edit() => _actions.EditConfiguration(Selected!);
+
+    [RelayCommand(CanExecute = nameof(CanEnableDhcp))]
+    private void EnableDhcp() => _actions.EnableDhcp(Selected!);
+
+    [RelayCommand(CanExecute = nameof(IsConfigurable))]
+    private Task SaveAsProfileAsync() => _actions.SaveAsProfileAsync(Selected!);
+
+    [RelayCommand(CanExecute = nameof(CanRenew))]
+    private Task RenewLeaseAsync() => _actions.RenewLeaseAsync(Selected!);
+
+    [RelayCommand(CanExecute = nameof(CanEnable))]
+    private Task EnableAsync() => _actions.EnableAsync(Selected!);
+
+    [RelayCommand(CanExecute = nameof(CanDisable))]
+    private Task DisableAsync() => _actions.DisableAsync(Selected!);
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private Task RenameAsync() => _actions.RenameAsync(Selected!);
+}

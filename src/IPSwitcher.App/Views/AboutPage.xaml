@@ -1,0 +1,20 @@
+<Page
+  x:Class="IPSwitcher.App.Views.AboutPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization">
+  <StackPanel Margin="24,16">
+    <TextBlock Margin="0" Style="{StaticResource PageTitle}" Text="IPSwitcher" />
+    <TextBlock Margin="0,0,0,16" FontSize="16" Style="{StaticResource Secondary}" Text="{l:Loc AppSlogan}" />
+    <TextBlock Style="{StaticResource Body}" Text="{Binding Version}" />
+    <TextBlock Margin="0,12,0,24" Style="{StaticResource Body}" Text="{l:Loc About_Privacy}" />
+    <TextBlock Style="{StaticResource SectionTitle}" Text="{l:Loc About_Components}" />
+    <ItemsControl Focusable="False" ItemsSource="{Binding Components}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Style="{StaticResource Secondary}" Text="{Binding}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</Page>

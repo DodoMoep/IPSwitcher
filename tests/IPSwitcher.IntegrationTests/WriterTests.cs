@@ -1,0 +1,148 @@
+using System.Text.Json;
+using IPSwitcher.Core.Configuration;
+using IPSwitcher.Core.Models;
+using IPSwitcher.Core.Serialization;
+using IPSwitcher.Infrastructure.Network;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace IPSwitcher.IntegrationTests;
+
+/// <summary>Changes a real interface and restores it afterwards. Skipped unless <see cref="ChangeGuard"/> permits it.</summary>
+public sealed class WriterTests : IAsyncLifetime
+{
+    private static readonly InterfaceTarget _static = new()
+    {
+        Ipv4Mode = Ipv4Mode.Static,
+        Addresses = [new("192.0.2.10", 24), new("198.51.100.10", 25)],
+        Gateways = [new("192.0.2.1", 50)],
+        InterfaceMetric = new(MetricMode.Manual, 42),
+        DnsIpv4Servers = ["192.0.2.53", "192.0.2.54"],
+        DnsIpv6Servers = ["2001:db8::53"],
+        DnsSuffix = "ipswitcher.test",
+        RegisterAddresses = false,
+    };
+
+    private readonly WindowsNetworkReader _reader = new(NullLogger<WindowsNetworkReader>.Instance, TimeProvider.System);
+    private readonly WindowsNetworkWriter _writer = new();
+    private Guid _id;
+    private InterfaceSnapshot? _original;
+
+    public async ValueTask InitializeAsync()
+    {
+        _id = ChangeGuard.GetInterfaceOrSkip();
+        _original = (await _reader.GetAdapterAsync(_id))?.Configuration;
+        Assert.NotNull(_original);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_original is not null)
+        {
+            await ApplyAsync(InterfaceTarget.FromSnapshot(_original));
+        }
+    }
+
+    [Fact]
+    public async Task Switches_to_static_and_back()
+    {
+        await AssertAppliedAsync(_static);
+        await AssertAppliedAsync(InterfaceTarget.FromSnapshot(_original!));
+    }
+
+    [Fact]
+    public async Task Switches_between_static_dhcp_and_static()
+    {
+        await AssertAppliedAsync(_static);
+        await AssertAppliedAsync(InterfaceTarget.Dhcp());
+        await AssertAppliedAsync(_static);
+    }
+
+    [Fact]
+    public async Task Pins_the_current_lease_as_a_static_address()
+    {
+        await AssertAppliedAsync(InterfaceTarget.Dhcp());
+        var adapter = await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken);
+        var lease = adapter!.Ipv4Addresses.FirstOrDefault(a => a.Origin == AddressOrigin.Dhcp);
+        Assert.SkipWhen(lease is null, "No DHCP server available.");
+        await AssertAppliedAsync(new InterfaceTarget
+        {
+            Ipv4Mode = Ipv4Mode.Static,
+            Addresses = [new(lease.Address, lease.PrefixLength)],
+            Gateways = [.. adapter.Ipv4Gateways.Select(g => new GatewayEntry(g))],
+        });
+    }
+
+    [Fact]
+    public async Task Dns_only_does_not_touch_the_addresses()
+    {
+        await AssertAppliedAsync(new InterfaceTarget { DnsIpv4Servers = ["192.0.2.53"] });
+        var current = (await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken))!.Configuration!;
+        Assert.Equivalent(_original!.Ipv4, current.Ipv4, strict: true);
+        Assert.Equal(_original.Dns.StaticIpv6Servers, current.Dns.StaticIpv6Servers);
+    }
+
+    [Fact]
+    public async Task Other_adapters_stay_unchanged()
+    {
+        var before = await DescribeOthersAsync();
+        await AssertAppliedAsync(_static);
+        Assert.Equal(before, await DescribeOthersAsync());
+    }
+
+    [Fact]
+    public async Task Static_routes_survive_a_switch()
+    {
+        await AssertAppliedAsync(_static);
+        var route = new StaticRoute("203.0.113.0/24", "192.0.2.254", 7);
+        await _writer.AddRouteAsync(_id, route);
+        await AssertAppliedAsync(_static with { Addresses = [new("192.0.2.11", 24)] });
+        Assert.Contains(route, (await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken))!.Configuration!.StaticRoutes);
+    }
+
+    [Fact]
+    public async Task Renames_and_toggles_the_adapter()
+    {
+        var name = _original!.Interface.Name;
+        await _writer.RenameAdapterAsync(_id, "IPSwitcher test");
+        Assert.Equal("IPSwitcher test", (await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken))!.Name);
+        await _writer.RenameAdapterAsync(_id, name);
+
+        await _writer.SetAdapterEnabledAsync(_id, false);
+        await WaitForAsync(a => a.Status == AdapterStatus.Disabled);
+        await _writer.SetAdapterEnabledAsync(_id, true);
+        await WaitForAsync(a => a.Configuration is not null);
+    }
+
+    private async Task WaitForAsync(Func<NetworkAdapterInfo, bool> condition)
+    {
+        for (var attempt = 0; attempt < 40; attempt++)
+        {
+            if (await _reader.GetAdapterAsync(_id) is { } adapter && condition(adapter))
+            {
+                return;
+            }
+
+            await Task.Delay(500);
+        }
+
+        Assert.Fail("The adapter did not reach the expected state.");
+    }
+
+    private async Task AssertAppliedAsync(InterfaceTarget target)
+    {
+        var result = await ApplyAsync(target);
+        Assert.True(result.IsSuccess, $"{result.Status} {result.Error} {result.ErrorDetail}\n{string.Join('\n', result.Log)}");
+        var adapter = await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken);
+        Assert.Empty(ConfigurationPlanner.Plan(adapter!.Configuration!, target));
+    }
+
+    private Task<OperationResult> ApplyAsync(InterfaceTarget target) =>
+        new ConfigurationExecutor(_reader, _writer).ApplyAsync(_id, target, _ => Task.FromResult(true));
+
+    private async Task<string> DescribeOthersAsync()
+    {
+        var adapters = await _reader.GetAdaptersAsync(TestContext.Current.CancellationToken);
+        return JsonSerializer.Serialize(
+            adapters.Where(a => a.Id != _id).Select(a => a.Configuration is { } c ? c with { CapturedAt = default } : null), JsonDefaults.Storage);
+    }
+}

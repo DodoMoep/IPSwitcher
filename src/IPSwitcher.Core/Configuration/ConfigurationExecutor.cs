@@ -1,0 +1,217 @@
+using IPSwitcher.Core.Abstractions;
+using IPSwitcher.Core.Models;
+
+namespace IPSwitcher.Core.Configuration;
+
+public sealed record ExecutorTimings
+{
+    /// <summary>Pause before reading back, because Windows completes some changes asynchronously.</summary>
+    public TimeSpan Settle { get; init; } = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>How often the plan may be executed again until the state matches.</summary>
+    public int MaxPasses { get; init; } = 6;
+
+    public int AddressCheckAttempts { get; init; } = 10;
+
+    public int LeaseCheckAttempts { get; init; } = 30;
+}
+
+/// <summary>Applies a target to one interface: back up, change, verify, and undo if anything fails.</summary>
+public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter writer, ExecutorTimings? timings = null)
+{
+    private readonly ExecutorTimings _timings = timings ?? new ExecutorTimings();
+
+    /// <param name="saveBackup">Returns true once the snapshot is stored safely. Otherwise nothing is changed.</param>
+    /// <remarks>
+    /// Cancellation is deliberately not supported after the backup: stopping halfway would leave a broken state.
+    /// </remarks>
+    public async Task<OperationResult> ApplyAsync(Guid interfaceGuid, InterfaceTarget target, Func<InterfaceSnapshot, Task<bool>> saveBackup)
+    {
+        InterfaceSnapshot before;
+        try
+        {
+            var adapter = await reader.GetAdapterAsync(interfaceGuid).ConfigureAwait(false);
+            if (adapter is null)
+            {
+                return OperationResult.NothingChanged(OperationErrorCode.InterfaceNotFound);
+            }
+
+            if (adapter.Configuration is null)
+            {
+                return OperationResult.NothingChanged(OperationErrorCode.InterfaceDisabled);
+            }
+
+            before = adapter.Configuration;
+            if (!await saveBackup(before).ConfigureAwait(false))
+            {
+                return OperationResult.NothingChanged(OperationErrorCode.BackupFailed);
+            }
+        }
+        catch (Exception exception)
+        {
+            return OperationResult.NothingChanged(OperationErrorCode.BackupFailed, exception.Message);
+        }
+
+        var log = new List<string>();
+        try
+        {
+            await ConvergeAsync(interfaceGuid, target, log).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            log.Add($"Failed: {exception.Message}");
+            return await RollBackAsync(interfaceGuid, before, exception, log).ConfigureAwait(false);
+        }
+
+        // Routes the user had before must survive as well as those contained in a restored backup.
+        var routes = target.StaticRoutes.Union(before.StaticRoutes).ToList();
+        var warnings = await RestoreRoutesAsync(interfaceGuid, routes, log).ConfigureAwait(false);
+        warnings.AddRange(await CheckEffectAsync(interfaceGuid, target).ConfigureAwait(false));
+        return new OperationResult { Status = OperationStatus.Succeeded, Warnings = warnings, Log = log };
+    }
+
+    private async Task<OperationResult> RollBackAsync(Guid interfaceGuid, InterfaceSnapshot before, Exception cause, List<string> log)
+    {
+        var error = cause is VerificationException ? OperationErrorCode.VerificationFailed : OperationErrorCode.ChangeFailed;
+        var status = OperationStatus.FailedRolledBack;
+        var warnings = new List<OperationWarning>();
+        try
+        {
+            log.Add("Rolling back");
+            await ConvergeAsync(interfaceGuid, InterfaceTarget.FromSnapshot(before), log).ConfigureAwait(false);
+            warnings = await RestoreRoutesAsync(interfaceGuid, before.StaticRoutes, log).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            log.Add($"Rollback failed: {exception.Message}");
+            status = OperationStatus.FailedRollbackIncomplete;
+        }
+
+        return new OperationResult { Status = status, Error = error, ErrorDetail = cause.Message, Warnings = warnings, Log = log };
+    }
+
+    /// <summary>Repeats plan and execution until two consecutive reads show the desired state.</summary>
+    private async Task ConvergeAsync(Guid interfaceGuid, InterfaceTarget target, List<string> log)
+    {
+        var passes = 0;
+        var confirmed = false;
+        while (true)
+        {
+            var adapter = await reader.GetAdapterAsync(interfaceGuid).ConfigureAwait(false);
+            var configuration = adapter?.Configuration ?? throw new VerificationException("The interface is no longer available.");
+            var plan = ConfigurationPlanner.Plan(configuration, target);
+            if (plan.Count == 0)
+            {
+                if (confirmed || passes == 0)
+                {
+                    return;
+                }
+
+                // The DHCP client may still be cleaning up, so one matching read is not enough.
+                confirmed = true;
+            }
+            else
+            {
+                if (passes++ == _timings.MaxPasses)
+                {
+                    throw new VerificationException($"The configuration does not match. Remaining: {string.Join("; ", plan)}");
+                }
+
+                confirmed = false;
+                foreach (var step in plan)
+                {
+                    log.Add(step.ToString());
+                    await writer.ExecuteAsync(interfaceGuid, step).ConfigureAwait(false);
+                }
+            }
+
+            await Task.Delay(_timings.Settle).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Best effort: a route whose next hop no longer fits must not prevent the switch.</summary>
+    private async Task<List<OperationWarning>> RestoreRoutesAsync(Guid interfaceGuid, IReadOnlyList<StaticRoute> wanted, List<string> log)
+    {
+        var warnings = new List<OperationWarning>();
+        if (wanted.Count == 0)
+        {
+            return warnings;
+        }
+
+        IReadOnlyList<StaticRoute> existing;
+        try
+        {
+            var adapter = await reader.GetAdapterAsync(interfaceGuid).ConfigureAwait(false);
+            existing = adapter?.Configuration?.StaticRoutes ?? [];
+        }
+        catch (Exception exception)
+        {
+            log.Add($"Routes could not be checked: {exception.Message}");
+            existing = [];
+        }
+
+        foreach (var route in wanted.Except(existing))
+        {
+            try
+            {
+                log.Add($"Restore {route}");
+                await writer.AddRouteAsync(interfaceGuid, route).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                log.Add($"Route not restored: {exception.Message}");
+                warnings.Add(new(OperationWarningCode.StaticRouteLost, route.DestinationPrefix));
+            }
+        }
+
+        return warnings;
+    }
+
+    /// <summary>Looks for problems that show up only on the network. They are reported but do not undo the change.</summary>
+    private async Task<List<OperationWarning>> CheckEffectAsync(Guid interfaceGuid, InterfaceTarget target)
+    {
+        var warnings = new List<OperationWarning>();
+        if (target.Ipv4Mode == Ipv4Mode.Unchanged)
+        {
+            return warnings;
+        }
+
+        try
+        {
+            var expectLease = target.Ipv4Mode == Ipv4Mode.Dhcp;
+            var attempts = expectLease ? _timings.LeaseCheckAttempts : _timings.AddressCheckAttempts;
+            var adapter = await reader.GetAdapterAsync(interfaceGuid).ConfigureAwait(false);
+            while (adapter is { IsConnected: true } && attempts-- > 0 && IsPending(adapter, expectLease))
+            {
+                await Task.Delay(_timings.Settle).ConfigureAwait(false);
+                adapter = await reader.GetAdapterAsync(interfaceGuid).ConfigureAwait(false);
+            }
+
+            if (adapter is not { IsConnected: true })
+            {
+                return warnings;
+            }
+
+            warnings.AddRange(adapter.Ipv4Addresses
+                .Where(a => a.State == AddressState.Duplicate)
+                .Select(a => new OperationWarning(OperationWarningCode.DuplicateAddress, a.Address)));
+            if (expectLease && !HasLease(adapter))
+            {
+                warnings.Add(new(OperationWarningCode.NoDhcpLease));
+            }
+        }
+        catch (Exception)
+        {
+            // The change itself is already verified; a failing extra check must not turn it into an error.
+        }
+
+        return warnings;
+    }
+
+    private static bool IsPending(NetworkAdapterInfo adapter, bool expectLease) =>
+        (expectLease && !HasLease(adapter)) || adapter.Ipv4Addresses.Any(a => a.State == AddressState.Tentative);
+
+    private static bool HasLease(NetworkAdapterInfo adapter) => adapter.Ipv4Addresses.Any(a => a.Origin == AddressOrigin.Dhcp);
+
+    private sealed class VerificationException(string message) : Exception(message);
+}

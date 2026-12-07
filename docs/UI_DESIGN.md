@@ -1,0 +1,75 @@
+# Entwurf der Benutzeroberfläche
+
+WPF UI mit Navigationsleiste links, Mica-Hintergrund, Light/Dark nach Windows-Einstellung. Mindestgröße 900 × 600.
+Im schmalen Fenster klappt die Navigation auf Symbole ein, Karten brechen um.
+
+## Navigation
+
+| Bereich | Phase |
+|---|---|
+| Übersicht | 1 |
+| Netzwerkinterfaces | 1 |
+| Profile | 1 |
+| Kategorien | 2 |
+| Netzwerktools | 3 |
+| Sicherungen, ab Phase 2 „Verlauf“ | 1 / 2 |
+| Einstellungen | 1 |
+| Über IPSwitcher | 1 |
+
+Bereiche erscheinen erst, wenn sie funktionieren. Es gibt keine Platzhalterseiten.
+
+## Übersicht
+
+```
+┌────────────┬──────────────────────────────────────────────────────┐
+│ Übersicht  │  Aktive Netzwerkinterfaces                           │
+│ Interfaces │  ┌────────────────────────┐ ┌──────────────────────┐ │
+│ Profile    │  │ Ethernet     Verbunden │ │ WLAN       Verbunden │ │
+│ Sicherungen│  │ 192.168.10.50/24       │ │ 10.0.0.23/24         │ │
+│            │  │ Statisch               │ │ DHCP                 │ │
+│            │  │ [Profil anwenden][DHCP]│ │ [Profil anwenden]    │ │
+│            │  └────────────────────────┘ └──────────────────────┘ │
+│ Einstell.  │  Zuletzt verwendete Profile                          │
+│ Über       │  Kunde A – Serverraum   192.168.10.50/24  [Anwenden] │
+└────────────┴──────────────────────────────────────────────────────┘
+```
+
+## Netzwerkinterfaces
+
+```
+┌ Liste ───────────────┬ Details ──────────────────────────────────┐
+│ ☐ Virtuelle anzeigen │ Ethernet            Verbunden · 1 Gbit/s  │
+│ ☐ Inaktive anzeigen  │ [Profil anwenden] [Bearbeiten] [DHCP] [⋯] │
+│ ● Ethernet           │ IPv4     192.168.10.50/24 (255.255.255.0) │
+│   192.168.10.50      │ Gateway  192.168.10.1                     │
+│ ○ WLAN               │ DNS      192.168.10.1 (manuell)           │
+│   Getrennt           │ IPv6 · Metrik · MAC · GUID · Index        │
+└──────────────────────┴───────────────────────────────────────────┘
+```
+
+Das Menü „⋯“ enthält: als Profil speichern, Lease erneuern, umbenennen, aktivieren bzw. deaktivieren.
+
+## Profileditor
+
+Eigenes Fenster mit Abschnitten Allgemein, IPv4, DNS, Erweitert. IPv6 folgt in Phase 2, Routing in Phase 3.
+Fehler erscheinen sofort während der Eingabe. Speichern ist erst möglich, wenn keine Fehler mehr vorliegen;
+Warnungen blockieren nicht. Im Präfixfeld sind `24`, `/24` und `255.255.255.0` gültig.
+
+Dasselbe Fenster dient ohne den Abschnitt „Allgemein“ zum direkten Bearbeiten eines Interfaces.
+
+## Anwenden
+
+```
+┌ Profil anwenden ──────────────────────────────────────┐
+│ Interface  [ Ethernet                             ▾ ] │
+│ Änderungen                                            │
+│   DHCP ausschalten                                    │
+│   Adresse 192.168.10.50/24 hinzufügen                 │
+│   Gateway 192.168.10.1 hinzufügen                     │
+│ ⚠ WLAN hat ebenfalls ein Standardgateway.             │
+│                       [Abbrechen] [Anwenden (Admin)]  │
+└───────────────────────────────────────────────────────┘
+```
+
+Vorausgewählt ist das bevorzugte Interface des Profils. Ist es nicht vorhanden, muss der Benutzer wählen.
+Der Dialog zeigt die Änderungen vor dem UAC-Dialog und bleibt während der Ausführung mit Fortschritt offen.

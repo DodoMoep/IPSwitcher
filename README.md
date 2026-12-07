@@ -1,0 +1,67 @@
+# IPSwitcher
+
+**Switch networks. Not settings.**
+
+IPSwitcher verwaltet Netzwerkkonfigurationen unter Windows 11: Einstellungen als Profil speichern und mit wenigen Klicks
+auf ein beliebiges Netzwerkinterface anwenden. Gedacht für Administratoren, Support und Servicetechniker, die häufig
+zwischen Kundennetzen wechseln oder Geräte mit statischen Adressen einrichten.
+
+Die Anwendung arbeitet vollständig lokal, ohne Konto, Cloud oder Telemetrie.
+
+> **Stand:** Phase 1 (MVP) ist implementiert, aber noch nicht freigegeben. Die Schreibzugriffe auf die
+> Netzwerkkonfiguration sind noch nicht auf einem echten System geprüft, siehe [ROADMAP.md](ROADMAP.md).
+
+## Funktionen
+
+- Alle Netzwerkinterfaces mit vollständiger Konfiguration, automatisch aktualisiert
+- Profile für IPv4 (DHCP oder statisch, mehrere Adressen) und DNS, unabhängig vom Interface
+- Vorschau der Änderungen und Warnungen vor dem Anwenden
+- Automatische Sicherung vor jeder Änderung, Überprüfung danach, Zurücksetzen bei Fehlern
+- Sicherungen jederzeit wiederherstellen
+- Interface aktivieren, deaktivieren, umbenennen, DHCP-Lease erneuern
+- Deutsch und Englisch, helles und dunkles Design
+
+## Bedienung
+
+1. **Profil anlegen:** „Profile“ → „Neues Profil“, oder unter „Netzwerkinterfaces“ im Menü „⋯“ die aktuelle
+   Konfiguration als Profil speichern.
+2. **Anwenden:** Profil und Interface wählen, Änderungen prüfen, „Anwenden“. Windows fragt nach Administratorrechten.
+3. **Zurück:** „DHCP aktivieren“ oder unter „Sicherungen“ den vorherigen Zustand wiederherstellen.
+
+Im Feld für Präfix oder Maske sind `24`, `/24` und `255.255.255.0` möglich. `192.168.1.10/24` lässt sich direkt in das
+Adressfeld einfügen.
+
+Profile, Sicherungen und Protokolle liegen unter `%LOCALAPPDATA%\IPSwitcher\`.
+
+## Aus dem Quellcode starten
+
+Voraussetzungen: Windows 11, [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```powershell
+dotnet build IPSwitcher.sln
+dotnet test IPSwitcher.sln
+dotnet run --project src/IPSwitcher.App
+```
+
+Mit `--data-dir <Ordner>` verwendet die App ein anderes Datenverzeichnis, etwa zum Ausprobieren.
+
+Eigenständige Version ohne installiertes .NET:
+
+```powershell
+dotnet publish src/IPSwitcher.App -c Release -r win-x64 --self-contained -o artifacts/publish
+```
+
+Installer und portable Pakete folgen in Phase 4.
+
+## Dokumentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): Aufbau, Datenmodell, Entscheidungen
+- [docs/NETWORK_CONFIGURATION.md](docs/NETWORK_CONFIGURATION.md): Netzwerkoperationen und isolierte Tests
+- [docs/SECURITY.md](docs/SECURITY.md): Sicherheitskonzept
+- [docs/RECOVERY.md](docs/RECOVERY.md): Sicherung und Wiederherstellung
+- [docs/UI_DESIGN.md](docs/UI_DESIGN.md): Oberfläche
+- [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) · [AGENTS.md](AGENTS.md)
+
+## Lizenz
+
+Noch nicht festgelegt. Bis dahin sind alle Rechte vorbehalten.

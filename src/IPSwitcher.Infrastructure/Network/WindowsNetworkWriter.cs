@@ -1,0 +1,209 @@
+using IPSwitcher.Core.Abstractions;
+using IPSwitcher.Core.Configuration;
+using IPSwitcher.Core.Models;
+using Microsoft.Management.Infrastructure;
+
+namespace IPSwitcher.Infrastructure.Network;
+
+/// <summary>
+/// Changes the configuration through the CIM methods behind the NetTCPIP cmdlets. Values are passed as typed
+/// parameters; there is no command text. Every operation is limited to the index of the given interface.
+/// </summary>
+public sealed class WindowsNetworkWriter : INetworkWriter
+{
+    private const string Ipv4DefaultRoute = "0.0.0.0/0";
+    private const int AddAttempts = 6;
+
+    private static readonly TimeSpan _retryDelay = TimeSpan.FromMilliseconds(300);
+
+    public Task ExecuteAsync(Guid interfaceGuid, ConfigurationStep step) => Task.Run(async () =>
+    {
+        switch (step)
+        {
+            case SetDnsServersStep dns:
+                InterfaceDns.SetServers(interfaceGuid, dns.Ipv6, dns.Servers);
+                return;
+            case SetDnsSuffixStep suffix:
+                InterfaceDns.SetSuffix(interfaceGuid, suffix.Suffix);
+                return;
+            case SetDnsRegistrationStep registration:
+                InterfaceDns.SetRegistration(interfaceGuid, registration.Enabled);
+                return;
+        }
+
+        using var session = CimSession.Create(null);
+        var index = FindAdapter(session, interfaceGuid).GetInterfaceIndex();
+        switch (step)
+        {
+            case SetDhcpStep dhcp:
+                ModifyIpv4Interface(session, index, ("Dhcp", (byte)(dhcp.Enabled ? 1 : 0)));
+                break;
+            case SetInterfaceMetricStep { Metric: { } metric }:
+                ModifyIpv4Interface(session, index, ("AutomaticMetric", (byte)0), ("InterfaceMetric", (uint)metric));
+                break;
+            case SetInterfaceMetricStep:
+                ModifyIpv4Interface(session, index, ("AutomaticMetric", (byte)1));
+                break;
+            case RemoveAddressStep remove:
+                RemoveAddress(session, index, remove.Address.Address);
+                break;
+            case AddAddressStep add:
+                await AddAddressAsync(session, index, add.Address).ConfigureAwait(false);
+                break;
+            case RemoveGatewayStep remove:
+                RemoveGateway(session, index, remove.Gateway.NextHop);
+                break;
+            case AddGatewayStep add:
+                RemoveGateway(session, index, add.Gateway.NextHop);
+                AddRoute(session, index, Ipv4DefaultRoute, add.Gateway.NextHop, add.Gateway.Metric);
+                break;
+            default:
+                throw new NotSupportedException($"Unknown step {step.GetType().Name}.");
+        }
+    });
+
+    public Task AddRouteAsync(Guid interfaceGuid, StaticRoute route) => Task.Run(() =>
+    {
+        using var session = CimSession.Create(null);
+        var index = FindAdapter(session, interfaceGuid).GetInterfaceIndex();
+        AddRoute(session, index, route.DestinationPrefix, route.NextHop, route.Metric);
+    });
+
+    public Task SetAdapterEnabledAsync(Guid interfaceGuid, bool enabled) => Task.Run(() =>
+    {
+        using var session = CimSession.Create(null);
+        using var parameters = new CimMethodParametersCollection();
+        Check(session.InvokeMethod(CimAccess.Namespace, FindAdapter(session, interfaceGuid), enabled ? "Enable" : "Disable", parameters));
+    });
+
+    public Task RenameAdapterAsync(Guid interfaceGuid, string newName) => Task.Run(() =>
+    {
+        using var session = CimSession.Create(null);
+        using var parameters = new CimMethodParametersCollection
+        {
+            CimMethodParameter.Create("NewName", newName, CimType.String, CimFlags.In),
+        };
+        Check(session.InvokeMethod(CimAccess.Namespace, FindAdapter(session, interfaceGuid), "Rename", parameters));
+    });
+
+    public Task RenewDhcpLeaseAsync(Guid interfaceGuid) => Task.Run(() =>
+    {
+        const string ns = "root/cimv2";
+        using var session = CimSession.Create(null);
+
+        // The only variable part is a formatted GUID, so nothing can be injected into the query.
+        var query = $"SELECT * FROM Win32_NetworkAdapterConfiguration WHERE SettingID = '{interfaceGuid:B}'";
+        var configuration = session.QueryInstances(ns, "WQL", query).FirstOrDefault()
+            ?? throw new InvalidOperationException("The interface was not found.");
+        using var parameters = new CimMethodParametersCollection();
+        Check(session.InvokeMethod(ns, configuration, "RenewDHCPLease", parameters));
+    });
+
+    private static CimInstance FindAdapter(CimSession session, Guid interfaceGuid) =>
+        session.Enumerate(CimAccess.AdapterClass)
+            .FirstOrDefault(a => Guid.TryParse(a.GetString("InterfaceGuid"), out var guid) && guid == interfaceGuid)
+        ?? throw new InvalidOperationException("The interface was not found.");
+
+    private static void ModifyIpv4Interface(CimSession session, uint index, params (string Property, object Value)[] changes)
+    {
+        var instance = session.Enumerate(CimAccess.InterfaceClass)
+            .FirstOrDefault(i => i.GetInterfaceIndex() == index && i.GetNumber("AddressFamily") == CimAccess.FamilyIpv4)
+            ?? throw new InvalidOperationException("IPv4 is not available on the interface.");
+        foreach (var (property, value) in changes)
+        {
+            instance.CimInstanceProperties[property].Value = value;
+        }
+
+        session.ModifyInstance(CimAccess.Namespace, instance);
+    }
+
+    private static async Task AddAddressAsync(CimSession session, uint index, Ipv4AddressEntry entry)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            // A DHCP lease with the same address can linger for a moment after DHCP was switched off.
+            RemoveAddress(session, index, entry.Address);
+            try
+            {
+                using var parameters = new CimMethodParametersCollection
+                {
+                    CimMethodParameter.Create("InterfaceIndex", index, CimType.UInt32, CimFlags.In),
+                    CimMethodParameter.Create("IPAddress", entry.Address, CimType.String, CimFlags.In),
+                    CimMethodParameter.Create("AddressFamily", CimAccess.FamilyIpv4, CimType.UInt16, CimFlags.In),
+                    CimMethodParameter.Create("PrefixLength", (byte)entry.PrefixLength, CimType.UInt8, CimFlags.In),
+                    CimMethodParameter.Create("SkipAsSource", entry.SkipAsSource, CimType.Boolean, CimFlags.In),
+                };
+                Check(session.InvokeMethod(CimAccess.Namespace, CimAccess.AddressClass, "Create", parameters));
+                return;
+            }
+            catch (CimException exception) when (exception.NativeErrorCode == NativeErrorCode.AlreadyExists && attempt < AddAttempts)
+            {
+                await Task.Delay(_retryDelay).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static void AddRoute(CimSession session, uint index, string destination, string nextHop, int? metric)
+    {
+        using var parameters = new CimMethodParametersCollection
+        {
+            CimMethodParameter.Create("InterfaceIndex", index, CimType.UInt32, CimFlags.In),
+            CimMethodParameter.Create("DestinationPrefix", destination, CimType.String, CimFlags.In),
+            CimMethodParameter.Create("AddressFamily", CimAccess.FamilyIpv4, CimType.UInt16, CimFlags.In),
+            CimMethodParameter.Create("NextHop", nextHop, CimType.String, CimFlags.In),
+        };
+        if (metric is { } value)
+        {
+            parameters.Add(CimMethodParameter.Create("RouteMetric", (ushort)value, CimType.UInt16, CimFlags.In));
+        }
+
+        Check(session.InvokeMethod(CimAccess.Namespace, CimAccess.RouteClass, "Create", parameters));
+    }
+
+    private static void RemoveAddress(CimSession session, uint index, string address) =>
+        Delete(session, CimAccess.AddressClass, i => i.GetInterfaceIndex() == index && i.GetString("IPAddress") == address);
+
+    private static void RemoveGateway(CimSession session, uint index, string nextHop) =>
+        Delete(session, CimAccess.RouteClass, i => i.GetInterfaceIndex() == index
+            && i.GetString("DestinationPrefix") == Ipv4DefaultRoute
+            && i.GetString("NextHop") == nextHop);
+
+    /// <summary>
+    /// Deleting an active entry also removes its persistent counterpart. The second round catches entries that
+    /// exist only in the persistent store, for example while the cable is unplugged.
+    /// </summary>
+    private static void Delete(CimSession session, string className, Func<CimInstance, bool> predicate)
+    {
+        foreach (var instance in session.Enumerate(className).Where(predicate))
+        {
+            IgnoreNotFound(() => session.DeleteInstance(CimAccess.Namespace, instance));
+        }
+
+        foreach (var instance in session.Enumerate(className, persistent: true).Where(predicate))
+        {
+            using var options = CimAccess.PersistentStore();
+            IgnoreNotFound(() => session.DeleteInstance(CimAccess.Namespace, instance, options));
+        }
+    }
+
+    private static void IgnoreNotFound(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (CimException exception) when (exception.NativeErrorCode == NativeErrorCode.NotFound)
+        {
+            // Windows removed it in the meantime.
+        }
+    }
+
+    /// <summary>Win32_NetworkAdapterConfiguration returns 1 for "successful, reboot required".</summary>
+    private static void Check(CimMethodResult result)
+    {
+        if (result.ReturnValue?.Value is uint code and > 1)
+        {
+            throw new InvalidOperationException($"Windows reported error code {code}.");
+        }
+    }
+}

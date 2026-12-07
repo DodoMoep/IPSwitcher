@@ -1,0 +1,125 @@
+<Page
+  x:Class="IPSwitcher.App.Views.InterfacesPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization"
+  ScrollViewer.CanContentScroll="False">
+  <Grid Margin="24,16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="2*" MinWidth="220" MaxWidth="340" />
+      <ColumnDefinition Width="3*" />
+    </Grid.ColumnDefinitions>
+
+    <TextBlock Grid.ColumnSpan="2" Style="{StaticResource PageTitle}" Text="{l:Loc Nav_Interfaces}" />
+
+    <DockPanel Grid.Row="1" Margin="0,0,16,0">
+      <StackPanel Margin="0,0,0,8" DockPanel.Dock="Top">
+        <CheckBox Content="{l:Loc Interfaces_ShowVirtual}" IsChecked="{Binding ShowVirtual}" />
+        <CheckBox Content="{l:Loc Interfaces_ShowInactive}" IsChecked="{Binding ShowInactive}" />
+      </StackPanel>
+      <ui:ListView
+        AutomationProperties.Name="{l:Loc Nav_Interfaces}"
+        ItemsSource="{Binding Adapters}"
+        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+        SelectedItem="{Binding Selected}">
+        <ui:ListView.ItemContainerStyle>
+          <Style BasedOn="{StaticResource {x:Type ui:ListViewItem}}" TargetType="ui:ListViewItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+          </Style>
+        </ui:ListView.ItemContainerStyle>
+        <ui:ListView.ItemTemplate>
+          <DataTemplate>
+            <DockPanel Margin="4,8">
+              <ui:SymbolIcon Margin="0,0,12,0" DockPanel.Dock="Left" FontSize="20" Symbol="{Binding Icon}" />
+              <StackPanel>
+                <TextBlock Style="{StaticResource ItemTitle}" Text="{Binding Name}" />
+                <TextBlock Style="{StaticResource Secondary}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+              </StackPanel>
+            </DockPanel>
+          </DataTemplate>
+        </ui:ListView.ItemTemplate>
+      </ui:ListView>
+    </DockPanel>
+
+    <TextBlock
+      Grid.Row="1"
+      Grid.Column="1"
+      Style="{StaticResource Secondary}"
+      Text="{l:Loc Interfaces_Select}"
+      Visibility="{Binding HasSelection, Converter={StaticResource VisibleIf}, ConverterParameter=Not}" />
+
+    <DockPanel
+      Grid.Row="1"
+      Grid.Column="1"
+      Visibility="{Binding HasSelection, Converter={StaticResource VisibleIf}}">
+      <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitle}" Text="{Binding Selected.Name}" />
+      <WrapPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+        <WrapPanel.Resources>
+          <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+            <Setter Property="Margin" Value="0,0,8,8" />
+          </Style>
+        </WrapPanel.Resources>
+        <ui:Button Appearance="Primary" Command="{Binding ApplyProfileCommand}" Content="{l:Loc Action_ApplyProfile}" />
+        <ui:Button Command="{Binding EditCommand}" Content="{l:Loc Action_EditConfiguration}" />
+        <ui:Button Command="{Binding EnableDhcpCommand}" Content="{l:Loc Action_EnableDhcp}" />
+        <ui:DropDownButton AutomationProperties.Name="{l:Loc Common_More}" Icon="{ui:SymbolIcon MoreHorizontal24}" ToolTip="{l:Loc Common_More}">
+          <ui:DropDownButton.Flyout>
+            <ContextMenu>
+              <ui:MenuItem Command="{Binding SaveAsProfileCommand}" Header="{l:Loc Action_SaveAsProfile}" Icon="{ui:SymbolIcon Save24}" />
+              <ui:MenuItem Command="{Binding RenewLeaseCommand}" Header="{l:Loc Action_RenewLease}" Icon="{ui:SymbolIcon ArrowSync24}" />
+              <ui:MenuItem Command="{Binding RenameCommand}" Header="{l:Loc Action_Rename}" Icon="{ui:SymbolIcon Rename24}" />
+              <Separator />
+              <ui:MenuItem Command="{Binding EnableCommand}" Header="{l:Loc Action_Enable}" Icon="{ui:SymbolIcon PlugConnected24}" />
+              <ui:MenuItem Command="{Binding DisableCommand}" Header="{l:Loc Action_Disable}" Icon="{ui:SymbolIcon PlugDisconnected24}" />
+            </ContextMenu>
+          </ui:DropDownButton.Flyout>
+        </ui:DropDownButton>
+      </WrapPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ui:Card VerticalAlignment="Top">
+          <ItemsControl Focusable="False" ItemsSource="{Binding Selected.Details}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="0,5">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="140" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Secondary}" Text="{Binding Label}" />
+                  <!-- A text box, so that values can be selected and copied. -->
+                  <TextBox
+                    Grid.Column="1"
+                    Padding="0"
+                    AutomationProperties.Name="{Binding Label}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    IsReadOnly="True"
+                    Text="{Binding Value, Mode=OneWay}"
+                    TextWrapping="Wrap">
+                    <TextBox.Style>
+                      <Style TargetType="TextBox">
+                        <Setter Property="Template">
+                          <Setter.Value>
+                            <ControlTemplate TargetType="TextBox">
+                              <ScrollViewer x:Name="PART_ContentHost" Margin="-2,0,0,0" VerticalScrollBarVisibility="Disabled" />
+                            </ControlTemplate>
+                          </Setter.Value>
+                        </Setter>
+                      </Style>
+                    </TextBox.Style>
+                  </TextBox>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ui:Card>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</Page>

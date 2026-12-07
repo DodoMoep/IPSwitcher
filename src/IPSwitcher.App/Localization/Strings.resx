@@ -1,0 +1,660 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppSlogan" xml:space="preserve">
+    <value>Switch networks. Not settings.</value>
+  </data>
+  <data name="Nav_Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="Nav_Interfaces" xml:space="preserve">
+    <value>Network interfaces</value>
+  </data>
+  <data name="Nav_Profiles" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="Nav_Backups" xml:space="preserve">
+    <value>Backups</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Nav_About" xml:space="preserve">
+    <value>About IPSwitcher</value>
+  </data>
+  <data name="Common_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Common_Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Common_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="Common_More" xml:space="preserve">
+    <value>More actions</value>
+  </data>
+  <data name="Overview_Active" xml:space="preserve">
+    <value>Active network interfaces</value>
+  </data>
+  <data name="Overview_NoActive" xml:space="preserve">
+    <value>No interface is connected.</value>
+  </data>
+  <data name="Overview_Recent" xml:space="preserve">
+    <value>Recently used profiles</value>
+  </data>
+  <data name="Overview_NoRecent" xml:space="preserve">
+    <value>No profile has been applied yet.</value>
+  </data>
+  <data name="Overview_NewProfile" xml:space="preserve">
+    <value>Create profile</value>
+  </data>
+  <data name="Action_ApplyProfile" xml:space="preserve">
+    <value>Apply profile</value>
+  </data>
+  <data name="Action_EditConfiguration" xml:space="preserve">
+    <value>Edit configuration</value>
+  </data>
+  <data name="Action_EnableDhcp" xml:space="preserve">
+    <value>Enable DHCP</value>
+  </data>
+  <data name="Action_RenewLease" xml:space="preserve">
+    <value>Renew DHCP lease</value>
+  </data>
+  <data name="Action_SaveAsProfile" xml:space="preserve">
+    <value>Save as profile</value>
+  </data>
+  <data name="Action_Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Action_Enable" xml:space="preserve">
+    <value>Enable interface</value>
+  </data>
+  <data name="Action_Disable" xml:space="preserve">
+    <value>Disable interface</value>
+  </data>
+  <data name="Interfaces_ShowVirtual" xml:space="preserve">
+    <value>Show virtual</value>
+  </data>
+  <data name="Interfaces_ShowInactive" xml:space="preserve">
+    <value>Show disabled</value>
+  </data>
+  <data name="Interfaces_Select" xml:space="preserve">
+    <value>Select an interface to see its configuration.</value>
+  </data>
+  <data name="Detail_Description" xml:space="preserve">
+    <value>Adapter</value>
+  </data>
+  <data name="Detail_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Detail_Speed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="Detail_Dhcp" xml:space="preserve">
+    <value>IPv4 assignment</value>
+  </data>
+  <data name="Detail_Ipv4" xml:space="preserve">
+    <value>IPv4 addresses</value>
+  </data>
+  <data name="Detail_Gateway" xml:space="preserve">
+    <value>Default gateway</value>
+  </data>
+  <data name="Detail_Dns" xml:space="preserve">
+    <value>DNS servers</value>
+  </data>
+  <data name="Detail_DnsAssignment" xml:space="preserve">
+    <value>DNS assignment</value>
+  </data>
+  <data name="Detail_DnsSuffix" xml:space="preserve">
+    <value>DNS suffix</value>
+  </data>
+  <data name="Detail_Ipv6" xml:space="preserve">
+    <value>IPv6 addresses</value>
+  </data>
+  <data name="Detail_Ipv6Gateway" xml:space="preserve">
+    <value>IPv6 gateway</value>
+  </data>
+  <data name="Detail_Metric" xml:space="preserve">
+    <value>Interface metric</value>
+  </data>
+  <data name="Detail_Routes" xml:space="preserve">
+    <value>Static routes</value>
+  </data>
+  <data name="Detail_Mac" xml:space="preserve">
+    <value>MAC address</value>
+  </data>
+  <data name="Detail_Guid" xml:space="preserve">
+    <value>Interface GUID</value>
+  </data>
+  <data name="Detail_Index" xml:space="preserve">
+    <value>Interface index</value>
+  </data>
+  <data name="Value_Dhcp" xml:space="preserve">
+    <value>Automatic (DHCP)</value>
+  </data>
+  <data name="Value_Static" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Value_Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Value_MetricAutomatic" xml:space="preserve">
+    <value>{0} (automatic)</value>
+  </data>
+  <data name="Value_MetricManual" xml:space="preserve">
+    <value>{0} (manual)</value>
+  </data>
+  <data name="Value_NoAddress" xml:space="preserve">
+    <value>No IPv4 address</value>
+  </data>
+  <data name="Value_Duplicate" xml:space="preserve">
+    <value>{0} – address conflict</value>
+  </data>
+  <data name="AdapterStatus_Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="AdapterStatus_Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="AdapterStatus_Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="AdapterStatus_NotPresent" xml:space="preserve">
+    <value>Not present</value>
+  </data>
+  <data name="Profiles_New" xml:space="preserve">
+    <value>New profile</value>
+  </data>
+  <data name="Profiles_Search" xml:space="preserve">
+    <value>Search profiles</value>
+  </data>
+  <data name="Profiles_Empty" xml:space="preserve">
+    <value>No profiles yet. Create one, or save the configuration of an interface as a profile.</value>
+  </data>
+  <data name="Profiles_NoMatch" xml:space="preserve">
+    <value>No profile matches the search.</value>
+  </data>
+  <data name="Profiles_DeleteTitle" xml:space="preserve">
+    <value>Delete profile?</value>
+  </data>
+  <data name="Profiles_DeleteText" xml:space="preserve">
+    <value>"{0}" will be deleted. The network configuration does not change.</value>
+  </data>
+  <data name="Profile_Ipv4Unchanged" xml:space="preserve">
+    <value>IPv4 unchanged</value>
+  </data>
+  <data name="Profile_Dhcp" xml:space="preserve">
+    <value>DHCP</value>
+  </data>
+  <data name="Profile_GatewayVia" xml:space="preserve">
+    <value>{0} via {1}</value>
+  </data>
+  <data name="Profile_Dns" xml:space="preserve">
+    <value>DNS {0}</value>
+  </data>
+  <data name="Profile_DnsAutomatic" xml:space="preserve">
+    <value>DNS automatic</value>
+  </data>
+  <data name="Editor_NewTitle" xml:space="preserve">
+    <value>New profile</value>
+  </data>
+  <data name="Editor_EditTitle" xml:space="preserve">
+    <value>Edit profile</value>
+  </data>
+  <data name="Editor_DirectTitle" xml:space="preserve">
+    <value>Edit configuration of {0}</value>
+  </data>
+  <data name="Editor_General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Editor_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Editor_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Editor_Preferred" xml:space="preserve">
+    <value>Preferred interface</value>
+  </data>
+  <data name="Editor_PreferredMissing" xml:space="preserve">
+    <value>{0} (not available)</value>
+  </data>
+  <data name="Editor_Ipv4" xml:space="preserve">
+    <value>IPv4</value>
+  </data>
+  <data name="Editor_Assignment" xml:space="preserve">
+    <value>Assignment</value>
+  </data>
+  <data name="Editor_Address" xml:space="preserve">
+    <value>IP address</value>
+  </data>
+  <data name="Editor_Prefix" xml:space="preserve">
+    <value>Prefix or mask</value>
+  </data>
+  <data name="Editor_AddAddress" xml:space="preserve">
+    <value>Add address</value>
+  </data>
+  <data name="Editor_Gateway" xml:space="preserve">
+    <value>Default gateway (optional)</value>
+  </data>
+  <data name="Editor_GatewayMetric" xml:space="preserve">
+    <value>Gateway metric (optional)</value>
+  </data>
+  <data name="Editor_Dns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="Editor_DnsServer" xml:space="preserve">
+    <value>DNS server</value>
+  </data>
+  <data name="Editor_AddDns" xml:space="preserve">
+    <value>Add DNS server</value>
+  </data>
+  <data name="Editor_Advanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="Editor_SetSuffix" xml:space="preserve">
+    <value>Set the connection-specific DNS suffix</value>
+  </data>
+  <data name="Editor_SuffixHint" xml:space="preserve">
+    <value>Leave empty to remove the suffix</value>
+  </data>
+  <data name="Editor_Registration" xml:space="preserve">
+    <value>Register addresses in DNS</value>
+  </data>
+  <data name="Editor_InterfaceMetric" xml:space="preserve">
+    <value>Interface metric</value>
+  </data>
+  <data name="Editor_MetricValue" xml:space="preserve">
+    <value>Metric</value>
+  </data>
+  <data name="Editor_Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Option_Unchanged" xml:space="preserve">
+    <value>Leave unchanged</value>
+  </data>
+  <data name="Option_Enabled" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Option_Disabled" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Ipv4Mode_Unchanged" xml:space="preserve">
+    <value>Leave unchanged</value>
+  </data>
+  <data name="Ipv4Mode_Dhcp" xml:space="preserve">
+    <value>Automatic (DHCP)</value>
+  </data>
+  <data name="Ipv4Mode_Static" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="DnsMode_Unchanged" xml:space="preserve">
+    <value>Leave unchanged</value>
+  </data>
+  <data name="DnsMode_Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="DnsMode_Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="MetricMode_Unchanged" xml:space="preserve">
+    <value>Leave unchanged</value>
+  </data>
+  <data name="MetricMode_Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="MetricMode_Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Apply_TitleProfile" xml:space="preserve">
+    <value>Apply profile</value>
+  </data>
+  <data name="Apply_TitleDhcp" xml:space="preserve">
+    <value>Enable DHCP</value>
+  </data>
+  <data name="Apply_TitleManual" xml:space="preserve">
+    <value>Change configuration</value>
+  </data>
+  <data name="Apply_TitleRestore" xml:space="preserve">
+    <value>Restore backup</value>
+  </data>
+  <data name="Apply_Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Apply_Interface" xml:space="preserve">
+    <value>Network interface</value>
+  </data>
+  <data name="Apply_Changes" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="Apply_NoChanges" xml:space="preserve">
+    <value>The interface already has this configuration.</value>
+  </data>
+  <data name="Apply_ChooseInterface" xml:space="preserve">
+    <value>Choose an interface.</value>
+  </data>
+  <data name="Apply_ChooseProfile" xml:space="preserve">
+    <value>Choose a profile.</value>
+  </data>
+  <data name="Apply_NotConfigurable" xml:space="preserve">
+    <value>This interface is disabled or has no IPv4 configuration. Enable it first.</value>
+  </data>
+  <data name="Apply_Running" xml:space="preserve">
+    <value>Applying the configuration. This can take a few seconds …</value>
+  </data>
+  <data name="Apply_BackupNote" xml:space="preserve">
+    <value>The current configuration is backed up first. Windows will ask for administrator rights.</value>
+  </data>
+  <data name="Step_DhcpOn" xml:space="preserve">
+    <value>Switch DHCP on</value>
+  </data>
+  <data name="Step_DhcpOff" xml:space="preserve">
+    <value>Switch DHCP off</value>
+  </data>
+  <data name="Step_RemoveGateway" xml:space="preserve">
+    <value>Remove gateway {0}</value>
+  </data>
+  <data name="Step_AddGateway" xml:space="preserve">
+    <value>Add gateway {0}</value>
+  </data>
+  <data name="Step_RemoveAddress" xml:space="preserve">
+    <value>Remove address {0}</value>
+  </data>
+  <data name="Step_AddAddress" xml:space="preserve">
+    <value>Add address {0}</value>
+  </data>
+  <data name="Step_MetricAutomatic" xml:space="preserve">
+    <value>Use the automatic interface metric</value>
+  </data>
+  <data name="Step_Metric" xml:space="preserve">
+    <value>Set the interface metric to {0}</value>
+  </data>
+  <data name="Step_DnsAutomatic" xml:space="preserve">
+    <value>Obtain {0} DNS servers automatically</value>
+  </data>
+  <data name="Step_Dns" xml:space="preserve">
+    <value>Set {0} DNS servers to {1}</value>
+  </data>
+  <data name="Step_SuffixRemove" xml:space="preserve">
+    <value>Remove the DNS suffix</value>
+  </data>
+  <data name="Step_Suffix" xml:space="preserve">
+    <value>Set the DNS suffix to {0}</value>
+  </data>
+  <data name="Step_RegistrationOn" xml:space="preserve">
+    <value>Register addresses in DNS</value>
+  </data>
+  <data name="Step_RegistrationOff" xml:space="preserve">
+    <value>Do not register addresses in DNS</value>
+  </data>
+  <data name="Step_Route" xml:space="preserve">
+    <value>Restore route {0}</value>
+  </data>
+  <data name="ConflictCode_MultipleDefaultGateways" xml:space="preserve">
+    <value>{0} also has a default gateway ({1}). Windows uses the one with the lower metric.</value>
+  </data>
+  <data name="ConflictCode_AddressUsedByOtherInterface" xml:space="preserve">
+    <value>{1} is already assigned to {0}.</value>
+  </data>
+  <data name="ConflictCode_OverlappingSubnet" xml:space="preserve">
+    <value>The subnet overlaps with {1} on {0}. Traffic may take the wrong interface.</value>
+  </data>
+  <data name="ConflictCode_RemoteSession" xml:space="preserve">
+    <value>A remote desktop connection may be running through this interface. You could lose access.</value>
+  </data>
+  <data name="Result_SuccessTitle" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Result_Applied" xml:space="preserve">
+    <value>{0}: configuration applied and verified.</value>
+  </data>
+  <data name="Result_AdapterChanged" xml:space="preserve">
+    <value>{0}: change completed.</value>
+  </data>
+  <data name="Result_FailedTitle" xml:space="preserve">
+    <value>Change failed</value>
+  </data>
+  <data name="Result_WarningTitle" xml:space="preserve">
+    <value>Applied with warnings</value>
+  </data>
+  <data name="Result_Detail" xml:space="preserve">
+    <value>Details: {0}</value>
+  </data>
+  <data name="OperationStatus_Succeeded" xml:space="preserve">
+    <value>The change was completed.</value>
+  </data>
+  <data name="OperationStatus_FailedNothingChanged" xml:space="preserve">
+    <value>Nothing was changed.</value>
+  </data>
+  <data name="OperationStatus_FailedRolledBack" xml:space="preserve">
+    <value>The previous configuration was restored.</value>
+  </data>
+  <data name="OperationStatus_FailedRollbackIncomplete" xml:space="preserve">
+    <value>The previous configuration could not be restored completely. Please check the interface and restore it from "Backups".</value>
+  </data>
+  <data name="OperationStatus_Unknown" xml:space="preserve">
+    <value>The resulting state is not known. Please check the interface.</value>
+  </data>
+  <data name="OperationErrorCode_InvalidRequest" xml:space="preserve">
+    <value>The request was rejected as invalid.</value>
+  </data>
+  <data name="OperationErrorCode_InterfaceNotFound" xml:space="preserve">
+    <value>The interface no longer exists.</value>
+  </data>
+  <data name="OperationErrorCode_InterfaceDisabled" xml:space="preserve">
+    <value>The interface is disabled or has no IPv4 configuration.</value>
+  </data>
+  <data name="OperationErrorCode_BackupFailed" xml:space="preserve">
+    <value>The current configuration could not be backed up.</value>
+  </data>
+  <data name="OperationErrorCode_ChangeFailed" xml:space="preserve">
+    <value>Windows rejected the change.</value>
+  </data>
+  <data name="OperationErrorCode_VerificationFailed" xml:space="preserve">
+    <value>The change did not take effect as expected.</value>
+  </data>
+  <data name="OperationErrorCode_ElevationDeclined" xml:space="preserve">
+    <value>Administrator rights were not granted.</value>
+  </data>
+  <data name="OperationErrorCode_HelperUnavailable" xml:space="preserve">
+    <value>The helper program could not be used.</value>
+  </data>
+  <data name="OperationErrorCode_HelperConnectionLost" xml:space="preserve">
+    <value>The connection to the helper program was lost.</value>
+  </data>
+  <data name="OperationWarningCode_DuplicateAddress" xml:space="preserve">
+    <value>{0} is already used by another device on the network.</value>
+  </data>
+  <data name="OperationWarningCode_NoDhcpLease" xml:space="preserve">
+    <value>No address was received from a DHCP server so far.</value>
+  </data>
+  <data name="OperationWarningCode_StaticRouteLost" xml:space="preserve">
+    <value>The static route {0} could not be kept.</value>
+  </data>
+  <data name="ValidationCode_NameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="ValidationCode_NameTooLong" xml:space="preserve">
+    <value>The name is too long.</value>
+  </data>
+  <data name="ValidationCode_NothingConfigured" xml:space="preserve">
+    <value>With these settings nothing will be changed.</value>
+  </data>
+  <data name="ValidationCode_AddressRequired" xml:space="preserve">
+    <value>Add at least one address.</value>
+  </data>
+  <data name="ValidationCode_TooManyEntries" xml:space="preserve">
+    <value>There are too many entries.</value>
+  </data>
+  <data name="ValidationCode_InvalidAddress" xml:space="preserve">
+    <value>Enter a valid IPv4 address, for example 192.168.1.10.</value>
+  </data>
+  <data name="ValidationCode_AddressNotAssignable" xml:space="preserve">
+    <value>This address cannot be assigned to an interface.</value>
+  </data>
+  <data name="ValidationCode_InvalidPrefixLength" xml:space="preserve">
+    <value>Enter a prefix from 1 to 32 or a subnet mask.</value>
+  </data>
+  <data name="ValidationCode_AddressIsNetworkAddress" xml:space="preserve">
+    <value>This is the network address of the subnet.</value>
+  </data>
+  <data name="ValidationCode_AddressIsBroadcastAddress" xml:space="preserve">
+    <value>This is the broadcast address of the subnet.</value>
+  </data>
+  <data name="ValidationCode_DuplicateAddress" xml:space="preserve">
+    <value>This address is listed more than once.</value>
+  </data>
+  <data name="ValidationCode_InvalidGateway" xml:space="preserve">
+    <value>Enter a valid IPv4 address for the gateway.</value>
+  </data>
+  <data name="ValidationCode_GatewayEqualsAddress" xml:space="preserve">
+    <value>The gateway must differ from the interface's own address.</value>
+  </data>
+  <data name="ValidationCode_GatewayOutsideSubnets" xml:space="preserve">
+    <value>The gateway is outside the configured subnets.</value>
+  </data>
+  <data name="ValidationCode_InvalidMetric" xml:space="preserve">
+    <value>Enter a number up to 9999.</value>
+  </data>
+  <data name="ValidationCode_DnsServerRequired" xml:space="preserve">
+    <value>Add at least one DNS server.</value>
+  </data>
+  <data name="ValidationCode_InvalidDnsServer" xml:space="preserve">
+    <value>Enter a valid IPv4 or IPv6 address.</value>
+  </data>
+  <data name="ValidationCode_DuplicateDnsServer" xml:space="preserve">
+    <value>This server is listed more than once.</value>
+  </data>
+  <data name="ValidationCode_InvalidDnsSuffix" xml:space="preserve">
+    <value>Enter a valid domain name, for example customer.local.</value>
+  </data>
+  <data name="ValidationCode_InvalidRoute" xml:space="preserve">
+    <value>The route is invalid.</value>
+  </data>
+  <data name="Rename_Title" xml:space="preserve">
+    <value>Rename interface</value>
+  </data>
+  <data name="Rename_Label" xml:space="preserve">
+    <value>New name</value>
+  </data>
+  <data name="Rename_Invalid" xml:space="preserve">
+    <value>The name must not be empty or contain any of \ / : * ? " &lt; &gt; |.</value>
+  </data>
+  <data name="Disable_Title" xml:space="preserve">
+    <value>Disable interface?</value>
+  </data>
+  <data name="Disable_Text" xml:space="preserve">
+    <value>"{0}" will lose all connections until it is enabled again.</value>
+  </data>
+  <data name="Backups_Empty" xml:space="preserve">
+    <value>No backups yet. One is created automatically before every change.</value>
+  </data>
+  <data name="Backups_Intro" xml:space="preserve">
+    <value>Configuration of the interface before each change. Restoring creates a new backup first.</value>
+  </data>
+  <data name="Backups_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Backups_InterfaceMissing" xml:space="preserve">
+    <value>The interface "{0}" is not available.</value>
+  </data>
+  <data name="ChangeReason_ProfileApplied" xml:space="preserve">
+    <value>Before applying "{0}"</value>
+  </data>
+  <data name="ChangeReason_ManualChange" xml:space="preserve">
+    <value>Before a manual change</value>
+  </data>
+  <data name="ChangeReason_DhcpEnabled" xml:space="preserve">
+    <value>Before enabling DHCP</value>
+  </data>
+  <data name="ChangeReason_Restore" xml:space="preserve">
+    <value>Before a restore</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>App theme</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_LanguageRestart" xml:space="preserve">
+    <value>The new language takes effect after restarting IPSwitcher.</value>
+  </data>
+  <data name="Settings_Data" xml:space="preserve">
+    <value>Application data</value>
+  </data>
+  <data name="Settings_DataText" xml:space="preserve">
+    <value>Profiles, backups and logs are stored in this folder.</value>
+  </data>
+  <data name="Settings_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="AppTheme_System" xml:space="preserve">
+    <value>Use system setting</value>
+  </data>
+  <data name="AppTheme_Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="AppTheme_Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="AppLanguage_System" xml:space="preserve">
+    <value>Use system setting</value>
+  </data>
+  <data name="AppLanguage_German" xml:space="preserve">
+    <value>Deutsch</value>
+  </data>
+  <data name="AppLanguage_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="About_Privacy" xml:space="preserve">
+    <value>IPSwitcher works entirely offline. It transmits no data and needs no account.</value>
+  </data>
+  <data name="About_Components" xml:space="preserve">
+    <value>Open source components</value>
+  </data>
+  <data name="Error_Title" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Error_Unexpected" xml:space="preserve">
+    <value>An unexpected error occurred: {0}</value>
+  </data>
+  <data name="Error_Startup" xml:space="preserve">
+    <value>IPSwitcher could not be started: {0}</value>
+  </data>
+  <data name="Error_CorruptFile" xml:space="preserve">
+    <value>A data file was unreadable. It was kept as "{0}", and IPSwitcher started with default values.</value>
+  </data>
+</root>
