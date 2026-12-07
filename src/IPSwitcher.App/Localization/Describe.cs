@@ -151,6 +151,12 @@ public static class Describe
         return address.State == AddressState.Duplicate ? Loc.Format("Value_Duplicate", text) : text;
     }
 
+    public static string Ipv6Address(Ipv6AddressEntry address)
+    {
+        var text = $"{address.Address}/{address.PrefixLength}";
+        return address.State == AddressState.Duplicate ? Loc.Format("Value_Duplicate", text) : text;
+    }
+
     private static string WithGateway(string addresses, string? gateway) =>
         string.IsNullOrEmpty(gateway) ? addresses : Loc.Format("Profile_GatewayVia", addresses, gateway);
 

@@ -105,6 +105,16 @@ public class Ipv6Tests
     }
 
     [Fact]
+    public async Task Reports_an_address_conflict_on_the_network()
+    {
+        var network = new FakeNetwork { Adapter = TestData.Adapter(_automatic), NewAddressState = AddressState.Duplicate };
+        var result = await new ConfigurationExecutor(network, network, new ExecutorTimings { Settle = TimeSpan.Zero })
+            .ApplyAsync(TestData.AdapterId, new InterfaceTarget { Ipv6Mode = Ipv6Mode.Static, Ipv6Addresses = [new("2001:db8::10", 64)] }, _ => Task.FromResult(true));
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new OperationWarning(OperationWarningCode.DuplicateAddress, "2001:db8::10"), Assert.Single(result.Warnings));
+    }
+
+    [Fact]
     public async Task Is_rejected_if_ipv6_is_not_bound()
     {
         var network = new FakeNetwork();

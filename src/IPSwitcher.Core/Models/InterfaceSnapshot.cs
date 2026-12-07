@@ -41,7 +41,11 @@ public enum AddressOrigin
     RouterAdvertisement,
 }
 
-public sealed record Ipv6AddressEntry(string Address, int PrefixLength, AddressOrigin Origin);
+public sealed record Ipv6AddressEntry(string Address, int PrefixLength, AddressOrigin Origin)
+{
+    /// <summary>Tells whether another device on the network uses the address; not part of the configuration.</summary>
+    public AddressState State { get; init; }
+}
 
 public sealed record Ipv4State
 {

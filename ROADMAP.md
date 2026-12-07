@@ -14,14 +14,15 @@ Aufgaben sind erst abgehakt, wenn sie implementiert **und** überprüft sind. Re
 - [x] Sicherungen ansehen und wiederherstellen
 - [x] Einstellungen: Design, Sprache, Adapterfilter
 - [x] Schreiboperationen in einer isolierten Umgebung geprüft (Windows Sandbox, 07.12.2026)
-- [ ] **Freigabekriterium:** Prüfung auf einem System mit aktivem UAC und echter Netzwerkkarte
+- [x] Schreiboperationen mit aktivem UAC und ohne Netzwerkkabel geprüft (Windows Sandbox, 07.12.2026)
+- [ ] **Freigabekriterium:** Prüfung der UAC-Abfrage selbst und mit echter WLAN- und USB-Netzwerkkarte
 
-In der Sandbox bestehen alle Integrationstests. Außerdem wurde dort die App selbst bedient: Profil anwenden und
-Sicherung wiederherstellen, jeweils über den Helper. Die Sandbox kann Folgendes nicht nachstellen, deshalb ist es offen:
+In der Sandbox bestehen alle 17 Integrationstests mit Verbindung; ohne Verbindung bestehen 14, und 3 entfallen, weil sie
+einen DHCP-Server brauchen. Mit aktivem UAC wurde die App ohne Administratorrechte bedient und der Helper erhöht gestartet.
+Die Richtlinie stand dabei auf „Erhöhen ohne Eingabeaufforderung“. Offen ist deshalb, was nur ein Mensch am Gerät prüfen kann:
 
-1. UAC ist dort abgeschaltet. Zu prüfen: Abfrage bestätigen, ablehnen, mit einem anderen Administratorkonto bestätigen.
-2. Anwenden bei getrenntem Netzwerkkabel.
-3. WLAN- und USB-Adapter.
+1. UAC-Abfrage ablehnen und mit einem anderen Administratorkonto bestätigen.
+2. Profile auf einer echten WLAN- und einer USB-Netzwerkkarte anwenden.
 
 ## Phase 2 – Erweiterte Profilverwaltung (Version 1.1)
 
@@ -34,9 +35,8 @@ Sicherung wiederherstellen, jeweils über den Helper. Die Sandbox kann Folgendes
 - [x] System-Tray, Autostart
 
 Geprüft am 07.12.2026 in Windows Sandbox: alle 13 Integrationstests sowie mit der echten App Ablauf ohne Bestätigung,
-Absturz der App, Absturz von App und Helper und eine Zusatzadresse neben DHCP. Von Hand noch zu prüfen: Rechtsklick auf
-das Tray-Symbol und der automatische Start nach einer Windows-Anmeldung. Die offenen Freigabekriterien aus Phase 1
-gelten auch für Version 1.1.
+Absturz der App, Absturz von App und Helper, eine Zusatzadresse neben DHCP, Export und Import über die Dateidialoge, das
+Menü im Infobereich und der automatische Start nach einer Windows-Anmeldung.
 
 ## Phase 3 – Netzwerkdiagnose (Version 1.2)
 
@@ -48,13 +48,13 @@ gelten auch für Version 1.1.
 
 Geprüft am 07.12.2026: alle 17 Integrationstests in Windows Sandbox. Mit der echten App dort: Profil mit zwei Routen
 anwenden, zurücksetzen lassen, bestätigen und auf DHCP wechseln, während eine fremde Route bestehen bleibt. Die Werkzeuge
-liefen zusätzlich auf einem echten System ohne Administratorrechte. Nicht geprüft: persistente Routen über einen
-Windows-Neustart hinweg. Eine Quelladresse für Ping gibt es nur bei IPv4.
+liefen zusätzlich auf einem echten System ohne Administratorrechte. Persistente Routen überstehen einen Windows-Neustart.
+Eine Quelladresse für Ping gibt es nur bei IPv4.
 
 ## Phase 4 – Veröffentlichung und Distribution
 
 - [x] Workflows für Build, Tests und Release bei Tags geschrieben
-- [ ] Workflows auf GitHub ausgeführt
+- [x] Workflows auf GitHub ausgeführt (Vorabversion 1.0.0-rc.1)
 - [x] Portabler Modus und ZIP-Paket
 - [x] Installer (Inno Setup), Prüfsummen
 - [ ] Codesignierung: vorbereitet, aber ohne Zertifikat nicht geprüft
@@ -67,9 +67,8 @@ Windows-Neustart hinweg. Eine Quelladresse für Ping gibt es nur bei IPv4.
 Geprüft am 07.12.2026 in Windows Sandbox: Installer bauen, installieren, bei laufender App im Infobereich aktualisieren,
 deinstallieren. Der ARM64-Installer lehnt x64-Systeme ab. Die portable Version schreibt nur in den eigenen Ordner. Die
 Update-Suche wurde mit echten GitHub-Antworten geprüft, Herunterladen und Ablehnen gegen einen simulierten Server. Die
-offenen Punkte brauchen ein GitHub-Repository, ein Zertifikat oder ein ARM64-Gerät.
+offenen Punkte brauchen zwei veröffentlichte Versionen, ein Zertifikat oder ein ARM64-Gerät.
 
 ## Offene Entscheidungen
 
 - **Lizenz:** noch nicht festgelegt, deshalb gibt es noch keine Datei `LICENSE`. Vor der ersten Veröffentlichung nötig.
-- **GitHub-Repository:** Besitzer und Sichtbarkeit, siehe [docs/RELEASE.md](docs/RELEASE.md).

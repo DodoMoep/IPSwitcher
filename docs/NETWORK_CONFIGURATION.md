@@ -61,6 +61,17 @@ Danach jeweils IPv6, Routen, Interface-Metrik und DNS.
 Beim Wechsel von DHCP auf statisch werden alle Zieladressen neu angelegt, auch wenn die bisherige
 Lease-Adresse identisch ist. Sie würde sonst mit dem Lease verschwinden.
 
+### Adapter ohne Verbindung
+
+Ohne Netzwerkkabel merkt sich Windows eine DHCP-Umschaltung über `MSFT_NetIPInterface` nur vor und führt sie erst beim
+Einstecken aus. Bis dahin lehnt es ab, statische Adressen dauerhaft zu speichern („Inconsistent parameters PolicyStore
+PersistentStore and Dhcp Enabled“). Sie wären nach dem Einstecken verloren. `New-NetIPAddress` hat dasselbe Problem.
+
+Ist das Interface getrennt, setzt IPSwitcher deshalb den gespeicherten Wert `EnableDHCP` unter
+`HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{GUID}`. Er wirkt sofort, und alle weiteren Schritte
+laufen wie gewohnt. Ein Vergleich in der Sandbox ergab nach dem Einstecken in beide Richtungen denselben Zustand wie mit
+`netsh`. Als Adapter ohne Kabel diente ein TAP-Treiber, dessen Verbindung sich per Software herstellen und trennen lässt.
+
 ### Zusätzliche Adressen
 
 `MSFT_NetIPAddress.Create` (und damit `New-NetIPAddress`) **schaltet DHCP stillschweigend ab**, auch mit
@@ -105,6 +116,7 @@ DHCPv6 und Router Discovery werden nicht verändert. Ist IPv6 auf einem Interfac
 | Schritt | Aufruf | Entspricht |
 |---|---|---|
 | DHCP, Metrik | `ModifyInstance` auf `MSFT_NetIPInterface` (IPv4) | `Set-NetIPInterface` |
+| DHCP ohne Verbindung | Registrierungswert `EnableDHCP` des Interfaces | `netsh interface ipv4 set address` |
 | Adresse anlegen | `MSFT_NetIPAddress.Create` | `New-NetIPAddress` |
 | IPv4-Adresse neben DHCP anlegen | `AddIPAddress` (iphlpapi) | – |
 | Adresse entfernen | `DeleteInstance` | `Remove-NetIPAddress` |

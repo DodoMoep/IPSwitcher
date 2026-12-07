@@ -48,7 +48,7 @@ eine Nachricht an.
 | App übernimmt die Identität des Helpers | Helper verbindet sich mit Stufe „Identification“, Impersonation ist nicht möglich |
 | Manipulierte oder fehlerhafte Anforderung | Geschlossene Menge von Nachrichtentypen, unbekannte Felder werden abgelehnt, Größenlimit, vollständige Validierung im Helper |
 | Einschleusen von Befehlen | Es gibt keinen Befehlstext. Werte gehen als typisierte Parameter an CIM bzw. iphlpapi |
-| Erhöhter Schreibzugriff auf Benutzerverzeichnisse | Der Helper schreibt keine Dateien |
+| Erhöhter Schreibzugriff auf Benutzerverzeichnisse | Der Helper schreibt keine Dateien. In der Registrierung ändert er nur `EnableDHCP` des gewählten Interfaces; der Pfad entsteht aus der GUID |
 | Manipulierte Importdatei | Reine Daten mit fester Kennung und Größenlimit; jedes Profil wird wie eine Eingabe geprüft, ungültige werden ausgelassen |
 | Manipulierte DNS-Antwort | Längen und Verweise werden geprüft, Steuerzeichen ersetzt; Antworten anderer Absender verwirft Windows |
 | Hängender Helper | Zeitlimits für Verbindung und jede erwartete Nachricht |

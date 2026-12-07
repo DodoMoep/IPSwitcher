@@ -183,9 +183,9 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
         };
     }
 
-    private static Ipv6State ApplyIpv6(Ipv6State ipv6, ConfigurationStep step) => step switch
+    private Ipv6State ApplyIpv6(Ipv6State ipv6, ConfigurationStep step) => step switch
     {
-        AddAddressStep s => ipv6 with { Addresses = [.. ipv6.Addresses, new(s.Address.Address, s.Address.PrefixLength, AddressOrigin.Manual)] },
+        AddAddressStep s => ipv6 with { Addresses = [.. ipv6.Addresses, new(s.Address.Address, s.Address.PrefixLength, AddressOrigin.Manual) { State = NewAddressState }] },
         RemoveAddressStep s => ipv6 with { Addresses = [.. ipv6.Addresses.Where(a => a.Address != s.Address.Address)] },
         AddGatewayStep s => ipv6 with { StaticGateways = [.. ipv6.StaticGateways!, s.Gateway with { Metric = s.Gateway.Metric ?? 256 }] },
         RemoveGatewayStep s => ipv6 with { StaticGateways = [.. ipv6.StaticGateways!.Where(g => g != s.Gateway)] },

@@ -2,6 +2,7 @@ using IPSwitcher.Core.Abstractions;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
 using Microsoft.Management.Infrastructure;
+using Microsoft.Win32;
 
 namespace IPSwitcher.Infrastructure.Network;
 
@@ -37,7 +38,7 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         switch (step)
         {
             case SetDhcpStep dhcp:
-                ModifyIpv4Interface(session, index, ("Dhcp", (byte)(dhcp.Enabled ? 1 : 0)));
+                SetDhcp(session, interfaceGuid, index, dhcp.Enabled);
                 break;
             case SetInterfaceMetricStep { Metric: { } metric }:
                 ModifyIpv4Interface(session, index, ("AutomaticMetric", (byte)0), ("InterfaceMetric", (uint)metric));
@@ -103,6 +104,22 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         session.Enumerate(CimAccess.AdapterClass)
             .FirstOrDefault(a => Guid.TryParse(a.GetString("InterfaceGuid"), out var guid) && guid == interfaceGuid)
         ?? throw new InvalidOperationException("The interface was not found.");
+
+    private static void SetDhcp(CimSession session, Guid interfaceGuid, uint index, bool enabled)
+    {
+        if (GetIpv4Interface(session, index).GetNumber("ConnectionState") != 0)
+        {
+            ModifyIpv4Interface(session, index, ("Dhcp", (byte)(enabled ? 1 : 0)));
+            return;
+        }
+
+        // Without a cable Windows postpones the change above until the cable is plugged in. Until then it refuses to
+        // store static addresses permanently, so they would be lost. The stored setting itself takes effect at once.
+        var path = $@"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{interfaceGuid:B}";
+        using var key = Registry.LocalMachine.OpenSubKey(path, writable: true)
+            ?? throw new InvalidOperationException("The TCP/IP settings of the interface were not found.");
+        key.SetValue("EnableDHCP", enabled ? 1 : 0, RegistryValueKind.DWord);
+    }
 
     private static void ModifyIpv4Interface(CimSession session, uint index, params (string Property, object Value)[] changes)
     {

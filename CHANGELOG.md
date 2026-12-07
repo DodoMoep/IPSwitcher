@@ -5,6 +5,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unveröffentlicht]
 
+### Behoben (seit 1.0.0-rc.1)
+
+- Profile lassen sich auch anwenden, wenn kein Netzwerkkabel angeschlossen ist
+- Adresskonflikte im Netzwerk werden auch bei IPv6 gemeldet
+
 ### Hinzugefügt
 
 - Erkennung und Anzeige aller Netzwerkinterfaces mit automatischer Aktualisierung

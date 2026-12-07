@@ -161,7 +161,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
     {
         DhcpEnabled = ipv6.GetNumber("Dhcp") == 1,
         Addresses = [.. OfFamily(data.Addresses[index], CimAccess.FamilyIpv6)
-            .Select(a => new Ipv6AddressEntry(a.GetString("IPAddress") ?? string.Empty, (int)(a.GetNumber("PrefixLength") ?? 128), GetOrigin(a)))
+            .Select(a => new Ipv6AddressEntry(a.GetString("IPAddress") ?? string.Empty, (int)(a.GetNumber("PrefixLength") ?? 128), GetOrigin(a)) { State = GetState(a) })
             .Concat(OfFamily(data.PersistentAddresses[index], CimAccess.FamilyIpv6)
                 .Select(a => new Ipv6AddressEntry(a.GetString("IPAddress") ?? string.Empty, (int)(a.GetNumber("PrefixLength") ?? 128), AddressOrigin.Manual)))
             .DistinctBy(a => a.Address.Split('%')[0])],
@@ -185,13 +185,15 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
         address.GetString("IPAddress") ?? string.Empty,
         (int)(address.GetNumber("PrefixLength") ?? 32),
         GetOrigin(address),
-        address.GetNumber("AddressState") switch
-        {
-            1 => AddressState.Tentative,
-            2 => AddressState.Duplicate,
-            3 or 4 => AddressState.Active,
-            _ => AddressState.Unknown,
-        });
+        GetState(address));
+
+    private static AddressState GetState(CimInstance address) => address.GetNumber("AddressState") switch
+    {
+        1 => AddressState.Tentative,
+        2 => AddressState.Duplicate,
+        3 or 4 => AddressState.Active,
+        _ => AddressState.Unknown,
+    };
 
     private static AddressOrigin GetOrigin(CimInstance address) => address.GetNumber("PrefixOrigin") switch
     {

@@ -78,7 +78,7 @@ public sealed class AdapterItem(NetworkAdapterInfo adapter)
             yield return ("Detail_Dns", Lines(Adapter.DnsServers) ?? Loc.Get("Common_None"));
             yield return ("Detail_DnsAssignment", Loc.Get(dns.StaticIpv4Servers.Count + dns.StaticIpv6Servers.Count == 0 ? "Value_Automatic" : "Value_Static"));
             yield return ("Detail_DnsSuffix", dns.Suffix);
-            yield return ("Detail_Ipv6", Lines(configuration.Ipv6?.Addresses.Select(a => $"{a.Address}/{a.PrefixLength}") ?? []));
+            yield return ("Detail_Ipv6", Lines(configuration.Ipv6?.Addresses.Select(Describe.Ipv6Address) ?? []));
             yield return ("Detail_Ipv6Gateway", Lines(configuration.Ipv6?.Gateways.Select(g => g.NextHop) ?? []));
             yield return ("Detail_Metric", Loc.Format(configuration.Ipv4.AutomaticMetric ? "Value_MetricAutomatic" : "Value_MetricManual", configuration.Ipv4.InterfaceMetric));
             yield return ("Detail_Routes", Lines(configuration.StaticRoutes.Select(r => $"{r.DestinationPrefix} → {r.NextHop}")));

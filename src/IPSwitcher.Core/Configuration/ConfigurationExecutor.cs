@@ -244,7 +244,7 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
     private async Task<List<OperationWarning>> CheckEffectAsync(Guid interfaceGuid, InterfaceTarget target)
     {
         var warnings = new List<OperationWarning>();
-        if (target.Ipv4Mode == Ipv4Mode.Unchanged)
+        if (target.Ipv4Mode == Ipv4Mode.Unchanged && target.Ipv6Mode == Ipv6Mode.Unchanged)
         {
             return warnings;
         }
@@ -265,7 +265,7 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
                 return warnings;
             }
 
-            warnings.AddRange(adapter.Ipv4Addresses
+            warnings.AddRange(GetStates(adapter)
                 .Where(a => a.State == AddressState.Duplicate)
                 .Select(a => new OperationWarning(OperationWarningCode.DuplicateAddress, a.Address)));
             if (expectLease && !HasLease(adapter))
@@ -282,7 +282,11 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
     }
 
     private static bool IsPending(NetworkAdapterInfo adapter, bool expectLease) =>
-        (expectLease && !HasLease(adapter)) || adapter.Ipv4Addresses.Any(a => a.State == AddressState.Tentative);
+        (expectLease && !HasLease(adapter)) || GetStates(adapter).Any(a => a.State == AddressState.Tentative);
+
+    private static IEnumerable<(string Address, AddressState State)> GetStates(NetworkAdapterInfo adapter) =>
+        adapter.Ipv4Addresses.Select(a => (a.Address, a.State))
+            .Concat((adapter.Configuration?.Ipv6?.Addresses ?? []).Select(a => (a.Address, a.State)));
 
     private static bool HasLease(NetworkAdapterInfo adapter) => adapter.Ipv4Addresses.Any(a => a.Origin == AddressOrigin.Dhcp);
 
