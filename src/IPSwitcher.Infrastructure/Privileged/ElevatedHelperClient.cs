@@ -5,9 +5,11 @@ using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text.Json;
 using IPSwitcher.Core.Abstractions;
 using IPSwitcher.Core.Ipc;
 using IPSwitcher.Core.Models;
+using IPSwitcher.Core.Serialization;
 using Microsoft.Extensions.Logging;
 
 namespace IPSwitcher.Infrastructure.Privileged;
@@ -24,7 +26,7 @@ public sealed class ElevatedHelperClient(string helperPath, ILogger<ElevatedHelp
 
     public async Task<OperationResult> ExecuteAsync(HelperRequest request, Func<InterfaceSnapshot, Task> saveBackup)
     {
-        logger.LogInformation("Requesting {Request}", request);
+        logger.LogInformation("Requesting {Request:l}", JsonSerializer.Serialize<AppMessage>(request, JsonDefaults.Strict));
         var result = await RunAsync(request, saveBackup).ConfigureAwait(false);
         foreach (var line in result.Log)
         {

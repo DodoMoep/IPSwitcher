@@ -8,8 +8,8 @@ zwischen Kundennetzen wechseln oder Geräte mit statischen Adressen einrichten.
 
 Die Anwendung arbeitet vollständig lokal, ohne Konto, Cloud oder Telemetrie.
 
-> **Stand:** Phase 1 (MVP) ist implementiert, aber noch nicht freigegeben. Die Schreibzugriffe auf die
-> Netzwerkkonfiguration sind noch nicht auf einem echten System geprüft, siehe [ROADMAP.md](ROADMAP.md).
+> **Stand:** Phase 1 (MVP) ist implementiert und in Windows Sandbox geprüft, aber noch nicht freigegeben. Offen ist die
+> Prüfung mit UAC-Abfrage und echter Netzwerkkarte, siehe [ROADMAP.md](ROADMAP.md).
 
 ## Funktionen
 

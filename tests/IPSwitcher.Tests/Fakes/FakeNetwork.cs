@@ -102,7 +102,17 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
         return Task.CompletedTask;
     }
 
-    public Task RenewDhcpLeaseAsync(Guid interfaceGuid) => throw new InvalidOperationException("Simulated failure");
+    /// <summary>As on a real system, this is what brings the lease; switching DHCP on does not.</summary>
+    public Task RenewDhcpLeaseAsync(Guid interfaceGuid)
+    {
+        if (!HasDhcpServer)
+        {
+            throw new InvalidOperationException("Simulated failure");
+        }
+
+        Adapter = Adapter with { Ipv4Addresses = [_lease] };
+        return Task.CompletedTask;
+    }
 
     private void Apply(ConfigurationStep step)
     {
@@ -149,7 +159,7 @@ internal sealed class FakeNetwork : INetworkReader, INetworkWriter
         {
             Configuration = Configuration with { Ipv4 = ipv4, Dns = dns },
             Ipv4Addresses = ipv4.DhcpEnabled
-                ? (HasDhcpServer ? [_lease] : [])
+                ? [new("169.254.1.1", 16, AddressOrigin.LinkLocal, AddressState.Active)]
                 : [.. ipv4.StaticAddresses.Select(a => new ActiveIpv4Address(a.Address, a.PrefixLength, AddressOrigin.Manual, NewAddressState))],
         };
     }

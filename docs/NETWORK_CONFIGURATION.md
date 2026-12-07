@@ -40,6 +40,9 @@ und umbenennen. Eine Änderung der IP-Konfiguration lehnt IPSwitcher ab, bis der
    oder die Zeitgrenze erreicht ist. Das fängt asynchrone Nacharbeiten des DHCP-Clients ab.
 6. Bei Fehler oder Zeitüberschreitung: gesicherten Zustand auf demselben Weg wiederherstellen.
 7. Fehlende statische Routen, die vorher vorhanden waren, wieder anlegen. Gelingt das nicht, gibt es eine Warnung.
+8. Ist das Ziel DHCP, das Interface verbunden und noch kein Lease vorhanden: Lease ausdrücklich anfordern. Windows tut das
+   nach dem Einschalten von DHCP nicht zuverlässig. In der Sandbox blieb das Interface auch mit `Set-NetIPInterface`
+   auf einer 169.254-Adresse stehen. Derselbe Schritt folgt nach einem Zurücksetzen auf DHCP.
 
 ### Reihenfolge der Schritte
 

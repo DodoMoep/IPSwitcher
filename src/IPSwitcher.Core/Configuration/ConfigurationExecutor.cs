@@ -66,6 +66,7 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
         // Routes the user had before must survive as well as those contained in a restored backup.
         var routes = target.StaticRoutes.Union(before.StaticRoutes).ToList();
         var warnings = await RestoreRoutesAsync(interfaceGuid, routes, log).ConfigureAwait(false);
+        await RequestLeaseAsync(interfaceGuid, target, log).ConfigureAwait(false);
         warnings.AddRange(await CheckEffectAsync(interfaceGuid, target).ConfigureAwait(false));
         return new OperationResult { Status = OperationStatus.Succeeded, Warnings = warnings, Log = log };
     }
@@ -78,8 +79,10 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
         try
         {
             log.Add("Rolling back");
-            await ConvergeAsync(interfaceGuid, InterfaceTarget.FromSnapshot(before), log).ConfigureAwait(false);
+            var previous = InterfaceTarget.FromSnapshot(before);
+            await ConvergeAsync(interfaceGuid, previous, log).ConfigureAwait(false);
             warnings = await RestoreRoutesAsync(interfaceGuid, before.StaticRoutes, log).ConfigureAwait(false);
+            await RequestLeaseAsync(interfaceGuid, previous, log).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -165,6 +168,32 @@ public sealed class ConfigurationExecutor(INetworkReader reader, INetworkWriter 
         }
 
         return warnings;
+    }
+
+    /// <summary>
+    /// Windows does not reliably ask for a lease when DHCP is switched on; the interface can stay on a 169.254 address.
+    /// Without a DHCP server the request fails, which <see cref="CheckEffectAsync"/> reports as a missing lease.
+    /// </summary>
+    private async Task RequestLeaseAsync(Guid interfaceGuid, InterfaceTarget target, List<string> log)
+    {
+        if (target.Ipv4Mode != Ipv4Mode.Dhcp)
+        {
+            return;
+        }
+
+        try
+        {
+            var adapter = await reader.GetAdapterAsync(interfaceGuid).ConfigureAwait(false);
+            if (adapter is { IsConnected: true } && !HasLease(adapter))
+            {
+                log.Add("Request DHCP lease");
+                await writer.RenewDhcpLeaseAsync(interfaceGuid).ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception)
+        {
+            log.Add($"No DHCP lease: {exception.Message}");
+        }
     }
 
     /// <summary>Looks for problems that show up only on the network. They are reported but do not undo the change.</summary>

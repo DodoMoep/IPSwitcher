@@ -13,16 +13,15 @@ Aufgaben sind erst abgehakt, wenn sie implementiert **und** überprüft sind. Re
 - [x] Oberfläche: Übersicht, Interfaces, Profile, Editor, Anwenden-Dialog
 - [x] Sicherungen ansehen und wiederherstellen
 - [x] Einstellungen: Design, Sprache, Adapterfilter
-- [ ] **Freigabekriterium:** Schreiboperationen in einer isolierten Umgebung geprüft
+- [x] Schreiboperationen in einer isolierten Umgebung geprüft (Windows Sandbox, 07.12.2026)
+- [ ] **Freigabekriterium:** Prüfung auf einem System mit aktivem UAC und echter Netzwerkkarte
 
-Der letzte Punkt ist offen, weil auf dem Entwicklungsrechner weder Windows Sandbox noch Hyper-V aktiviert ist. Geprüft
-sind Planung, Rücksetzen und Protokoll gegen ein simuliertes Netzwerk, das Lesen gegen ein echtes System und der Helper
-als eigener Prozess ohne Erhöhung. Noch nie real ausgeführt wurden `WindowsNetworkWriter`, das Setzen der
-DNS-Einstellungen und der Start über UAC. Vor Version 1.0 nötig:
+In der Sandbox bestehen alle 11 Integrationstests. Außerdem wurde dort die App selbst bedient: Profil anwenden und
+Sicherung wiederherstellen, jeweils über den Helper. Die Sandbox kann Folgendes nicht nachstellen, deshalb ist es offen:
 
-1. `tests/sandbox/Start-SandboxTests.ps1` ausführen, alle Tests müssen bestehen.
-2. In einer VM die App selbst bedienen: Profil anwenden, UAC ablehnen, UAC mit anderem Administratorkonto, Wiederherstellen.
-3. Dasselbe mit getrenntem Netzwerkkabel. Die Sandbox kann diesen Fall nicht nachstellen.
+1. UAC ist dort abgeschaltet. Zu prüfen: Abfrage bestätigen, ablehnen, mit einem anderen Administratorkonto bestätigen.
+2. Anwenden bei getrenntem Netzwerkkabel.
+3. WLAN- und USB-Adapter.
 
 ## Phase 2 – Erweiterte Profilverwaltung (Version 1.1)
 

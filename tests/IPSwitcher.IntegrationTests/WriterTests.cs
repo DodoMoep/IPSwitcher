@@ -26,11 +26,14 @@ public sealed class WriterTests : IAsyncLifetime
     private readonly WindowsNetworkWriter _writer = new();
     private Guid _id;
     private InterfaceSnapshot? _original;
+    private bool _hasDhcpServer;
 
     public async ValueTask InitializeAsync()
     {
         _id = ChangeGuard.GetInterfaceOrSkip();
-        _original = (await _reader.GetAdapterAsync(_id))?.Configuration;
+        var adapter = await _reader.GetAdapterAsync(_id);
+        _original = adapter?.Configuration;
+        _hasDhcpServer = adapter?.Ipv4Addresses.Any(a => a.Origin == AddressOrigin.Dhcp) == true;
         Assert.NotNull(_original);
     }
 
@@ -58,12 +61,23 @@ public sealed class WriterTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Gets_a_lease_after_returning_to_dhcp()
+    {
+        Assert.SkipUnless(_hasDhcpServer, "The interface had no DHCP lease to begin with.");
+        await AssertAppliedAsync(_static);
+        Assert.Empty((await ApplyAsync(InterfaceTarget.Dhcp())).Warnings);
+        var adapter = await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken);
+        Assert.Contains(adapter!.Ipv4Addresses, a => a.Origin == AddressOrigin.Dhcp);
+        Assert.NotEmpty(adapter.Ipv4Gateways);
+    }
+
+    [Fact]
     public async Task Pins_the_current_lease_as_a_static_address()
     {
+        Assert.SkipUnless(_hasDhcpServer, "The interface had no DHCP lease to begin with.");
         await AssertAppliedAsync(InterfaceTarget.Dhcp());
         var adapter = await _reader.GetAdapterAsync(_id, TestContext.Current.CancellationToken);
-        var lease = adapter!.Ipv4Addresses.FirstOrDefault(a => a.Origin == AddressOrigin.Dhcp);
-        Assert.SkipWhen(lease is null, "No DHCP server available.");
+        var lease = adapter!.Ipv4Addresses.First(a => a.Origin == AddressOrigin.Dhcp);
         await AssertAppliedAsync(new InterfaceTarget
         {
             Ipv4Mode = Ipv4Mode.Static,

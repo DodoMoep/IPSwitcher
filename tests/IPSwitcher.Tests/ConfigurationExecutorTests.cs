@@ -158,6 +158,22 @@ public class ConfigurationExecutorTests
     }
 
     [Fact]
+    public async Task Requests_a_lease_after_switching_to_dhcp()
+    {
+        _network.Adapter = TestData.Adapter(TestData.StaticSnapshot());
+        Assert.Empty((await ApplyAsync(InterfaceTarget.Dhcp())).Warnings);
+        Assert.Equal(AddressOrigin.Dhcp, Assert.Single(_network.Adapter.Ipv4Addresses).Origin);
+    }
+
+    [Fact]
+    public async Task Requests_a_lease_after_rolling_back_to_dhcp()
+    {
+        _network.Fails = step => step is AddGatewayStep;
+        Assert.Equal(OperationStatus.FailedRolledBack, (await ApplyAsync(TestData.StaticTarget())).Status);
+        Assert.Equal(AddressOrigin.Dhcp, Assert.Single(_network.Adapter.Ipv4Addresses).Origin);
+    }
+
+    [Fact]
     public async Task A_backup_restores_the_state_before_a_change()
     {
         var before = TestData.StaticSnapshot();

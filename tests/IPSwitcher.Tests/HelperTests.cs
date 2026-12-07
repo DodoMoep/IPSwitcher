@@ -182,6 +182,7 @@ public sealed class HelperTests : IAsyncLifetime
     [Fact]
     public async Task Reports_failures_of_adapter_operations()
     {
+        _network.HasDhcpServer = false;
         var (channel, _) = Start();
         await channel.SendAsync<AppMessage>(new RenewDhcpLeaseRequest { InterfaceGuid = TestData.AdapterId }, Cancel);
         Assert.Equal(OperationErrorCode.ChangeFailed, (await ReceiveResultAsync(channel)).Error);

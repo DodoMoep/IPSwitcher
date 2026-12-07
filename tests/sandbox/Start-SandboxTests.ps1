@@ -51,5 +51,10 @@ if (-not (Test-Path "$env:SystemRoot\System32\WindowsSandbox.exe")) {
     throw 'Windows Sandbox is not installed. Enable the optional feature "Windows Sandbox" first.'
 }
 
+# Otherwise the sandbox opens, but does not run the tests.
+if (Get-Process vmmemWindowsSandbox, WindowsSandbox* -ErrorAction SilentlyContinue) {
+    throw 'A sandbox is still running or shutting down. Close it and try again in a moment.'
+}
+
 Start-Process $configuration
 Write-Output "The result will be written to $results\result.txt"
