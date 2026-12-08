@@ -43,6 +43,11 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+; Used up to 1.1.0-rc.2. The library may not be redistributed, and an update would leave it behind.
+[InstallDelete]
+Type: files; Name: "{app}\microsoft.management.infrastructure*.dll"
+Type: files; Name: "{app}\Microsoft.Windows.SDK.NET.dll"
+
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

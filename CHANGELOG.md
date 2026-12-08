@@ -25,6 +25,10 @@ Geplant als Version 1.1.0. Version 1.0.0 ist nur als Vorabversion erschienen.
 
 ### Geändert
 
+- IPSwitcher steht unter der GNU General Public License, Version 3, mit einer zusätzlichen Erlaubnis für die .NET-Laufzeit.
+  Die Lizenzen der Komponenten liegen den Paketen bei
+- Der Zugriff auf die Netzwerkkonfiguration nutzt eine andere Microsoft-Bibliothek, weil die bisherige nicht weitergegeben
+  werden darf
 - Die vollständige Sicherung enthält auch die Daten des IP-Scanners, ohne Scanverlauf. Ältere Sicherungen lassen sich weiter
   einspielen und lassen diese Daten unverändert
 

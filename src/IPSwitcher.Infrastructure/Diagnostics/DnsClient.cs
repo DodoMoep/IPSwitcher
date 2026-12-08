@@ -4,7 +4,6 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using IPSwitcher.Core.Diagnostics;
 using IPSwitcher.Infrastructure.Network;
-using Microsoft.Management.Infrastructure;
 
 namespace IPSwitcher.Infrastructure.Diagnostics;
 
@@ -36,9 +35,8 @@ public sealed class DnsClient : IDnsClient
 
     public Task FlushCacheAsync() => Task.Run(() =>
     {
-        using var session = CimSession.Create(null);
-        using var parameters = new CimMethodParametersCollection();
-        session.InvokeMethod(CimAccess.Namespace, "MSFT_DNSClientCache", "Clear", parameters);
+        using var cache = CimAccess.Connect().GetClass("MSFT_DNSClientCache");
+        cache.Invoke("Clear");
     });
 
     private static void Bind(Socket socket, IPAddress? source)

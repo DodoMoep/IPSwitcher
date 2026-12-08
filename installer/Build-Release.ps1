@@ -49,7 +49,10 @@ New-Item -ItemType Directory -Force $release | Out-Null
 Invoke-Checked 'dotnet' @(
     'publish', (Join-Path $root 'src\IPSwitcher.App'), '-c', 'Release', '-r', "win-$Architecture", '--self-contained',
     "-p:Version=$Version", "-p:UpdateRepository=$Repository", '-o', $publish)
-foreach ($file in 'IPSwitcher.exe', 'IPSwitcher.ElevatedHelper.exe') {
+foreach ($file in 'IPSwitcher.exe', 'IPSwitcher.ElevatedHelper.exe', 'LICENSE.txt', 'licenses\NOTICE.txt',
+    'licenses\ADDITIONAL-PERMISSION.txt', 'licenses\Apache-2.0.txt',
+    'licenses\CommunityToolkit.Mvvm\License.md', 'licenses\WPF-UI\LICENSE.md', 'licenses\Microsoft.NETCore.App\LICENSE.TXT',
+    'licenses\Microsoft.WindowsDesktop.App\LICENSE') {
     if (-not (Test-Path (Join-Path $publish $file))) { throw "$file is missing in the build." }
 }
 Add-Signature (Get-ChildItem $publish -Filter 'IPSwitcher*' | Where-Object Extension -in '.exe', '.dll' | ForEach-Object FullName)

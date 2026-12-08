@@ -8,6 +8,7 @@
     <TextBlock Margin="0" Style="{StaticResource PageTitle}" Text="IPSwitcher" />
     <TextBlock Margin="0,0,0,16" FontSize="16" Style="{StaticResource Secondary}" Text="{l:Loc AppSlogan}" />
     <TextBlock Style="{StaticResource Body}" Text="{Binding Version}" />
+    <TextBlock Margin="0,12,0,0" Style="{StaticResource Body}" Text="{l:Loc About_License}" />
     <TextBlock Margin="0,12,0,24" Style="{StaticResource Body}" Text="{l:Loc About_Privacy}" />
 
     <ui:Card Margin="0,0,0,24" DataContext="{Binding Update}" Visibility="{Binding IsConfigured, Converter={StaticResource VisibleIf}}">

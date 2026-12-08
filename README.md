@@ -83,4 +83,8 @@ Wie die Pakete gebaut und veröffentlicht werden, steht in [docs/RELEASE.md](doc
 
 ## Lizenz
 
-Noch nicht festgelegt. Bis dahin sind alle Rechte vorbehalten.
+Copyright © 2026 Dominic. IPSwitcher steht unter der GNU General Public License, Version 3 (`GPL-3.0-only`), und wird ohne jede
+Gewährleistung bereitgestellt. Der vollständige Text steht in [LICENSE](LICENSE).
+
+Eine [zusätzliche Erlaubnis](licenses/ADDITIONAL-PERMISSION.txt) nach Abschnitt 7 der GPL gestattet die Weitergabe zusammen mit
+der .NET-Laufzeit, von der einige Dateien nicht unter einer freien Lizenz stehen.

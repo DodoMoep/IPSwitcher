@@ -168,7 +168,7 @@ Der Interface-Index wird erst unmittelbar vor einer Operation aus der GUID ermit
 
 | Nr. | Entscheidung | Begründung |
 |---|---|---|
-| E1 | CIM-Klassen direkt über `Microsoft.Management.Infrastructure`, kein PowerShell-Prozess | Dieselben Klassen, die die NetTCPIP-Cmdlets benutzen. Typisierte Werte, keine lokalisierte Ausgabe, kein Befehlstext, in den Eingaben eingeschleust werden könnten. |
+| E1 | CIM-Klassen direkt über `System.Management`, kein PowerShell-Prozess | Dieselben Klassen, die die NetTCPIP-Cmdlets benutzen. Typisierte Werte, keine lokalisierte Ausgabe, kein Befehlstext, in den Eingaben eingeschleust werden könnten. `Microsoft.Management.Infrastructure` scheidet aus, weil seine Windows-Laufzeit nicht weitergegeben werden darf. |
 | E2 | DNS über `Get-/SetInterfaceDnsSettings` (iphlpapi) | `Get-DnsClientServerAddress` unterscheidet nicht zwischen statisch und per DHCP bezogen. Die API trennt das und setzt IPv4 und IPv6 unabhängig voneinander. |
 | E3 | Helper je Operation, kein Dienst | Keine dauerhaft laufende privilegierte Komponente. Preis: ein UAC-Dialog je Änderung. |
 | E4 | Helper schreibt keine Dateien | Ein erhöhter Prozess, der in benutzerbeschreibbare Verzeichnisse schreibt, wäre über Verknüpfungen angreifbar. Sicherungen schreibt die App. |
@@ -185,3 +185,4 @@ Der Interface-Index wird erst unmittelbar vor einer Operation aus der GUID ermit
 | E15 | Ports über normale Verbindungen statt halboffener (SYN-Scan) | Braucht weder Administratorrechte noch einen Treiber und verhält sich wie jedes andere Programm. |
 | E16 | NetBIOS und mDNS selbst umgesetzt | Je ein kleiner Nachrichtentyp, mDNS nutzt den vorhandenen DNS-Decoder. Eine Bibliothek ließe sich nicht an das Interface binden, ohne sie zu prüfen und zu pflegen. |
 | E17 | Scanverlauf als eine Datei je Scan, ohne Adressen ohne Antwort | Kommt ohne Datenbank aus und bleibt auch bei großen Netzen klein. Was geprüft wurde, steht als Bereich dabei; der Vergleich braucht genau das. |
+| E18 | Zielplattform `net10.0-windows` ohne SDK-Version | Mit SDK-Version käme `Microsoft.Windows.SDK.NET.dll` ins Paket: 25 MB unter eigener Lizenz, die nicht gebraucht werden. Windows 11 verlangt weiterhin der Installer. |

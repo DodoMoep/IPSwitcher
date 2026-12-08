@@ -1,0 +1,13 @@
+IPSwitcher
+Copyright (C) 2026 Dominic
+
+Additional permission under GNU GPL version 3 section 7
+
+If you modify IPSwitcher, or any covered work, by linking or combining it with the .NET runtime or the .NET desktop
+runtime (or a modified version of those libraries), containing parts covered by the terms of the MIT License, the .NET
+Library License or the Windows SDK License, the licensors of IPSwitcher grant you additional permission to convey the
+resulting work. This also applies if you convey IPSwitcher unmodified together with those libraries.
+
+This permission does not change the licenses of those libraries. Corresponding Source for a non-source form of such a
+combination does not need to include the source code of the parts covered by the .NET Library License or the Windows SDK
+License.

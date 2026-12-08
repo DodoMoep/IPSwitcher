@@ -612,11 +612,14 @@
   <data name="About_Version" xml:space="preserve">
     <value>Version {0}</value>
   </data>
+  <data name="About_License" xml:space="preserve">
+    <value>Copyright © 2026 Dominic. IPSwitcher ist freie Software unter der GNU General Public License, Version 3, und wird ohne jede Gewährleistung bereitgestellt. Die Lizenz steht in der Datei LICENSE.txt im Programmordner, eine zusätzliche Erlaubnis für die .NET-Laufzeit und die Lizenzen der Komponenten im Unterordner licenses, der Quellcode unter https://github.com/DodoMoep/IPSwitcher.</value>
+  </data>
   <data name="About_Privacy" xml:space="preserve">
     <value>IPSwitcher arbeitet lokal, überträgt keine Nutzungsdaten und benötigt kein Konto. Verbindungen entstehen nur, wenn Sie die Netzwerktools oder den IP-Scanner verwenden, Herstellerdaten herunterladen oder nach Updates suchen, sowie durch automatische Abfragen, die Sie eingeschaltet haben.</value>
   </data>
   <data name="About_Components" xml:space="preserve">
-    <value>Open-Source-Komponenten</value>
+    <value>Verwendete Komponenten</value>
   </data>
   <data name="Error_Title" xml:space="preserve">
     <value>Fehler</value>

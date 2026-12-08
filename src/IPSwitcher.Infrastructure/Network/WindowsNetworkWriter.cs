@@ -1,7 +1,7 @@
+using System.Management;
 using IPSwitcher.Core.Abstractions;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
-using Microsoft.Management.Infrastructure;
 using Microsoft.Win32;
 
 namespace IPSwitcher.Infrastructure.Network;
@@ -33,37 +33,37 @@ public sealed class WindowsNetworkWriter : INetworkWriter
                 return;
         }
 
-        using var session = CimSession.Create(null);
-        var index = FindAdapter(session, interfaceGuid).GetInterfaceIndex();
+        var scope = CimAccess.Connect();
+        var index = FindAdapter(scope, interfaceGuid).GetInterfaceIndex();
         switch (step)
         {
             case SetDhcpStep dhcp:
-                SetDhcp(session, interfaceGuid, index, dhcp.Enabled);
+                SetDhcp(scope, interfaceGuid, index, dhcp.Enabled);
                 break;
             case SetInterfaceMetricStep { Metric: { } metric }:
-                ModifyIpv4Interface(session, index, ("AutomaticMetric", (byte)0), ("InterfaceMetric", (uint)metric));
+                ModifyIpv4Interface(scope, index, ("AutomaticMetric", (byte)0), ("InterfaceMetric", (uint)metric));
                 break;
             case SetInterfaceMetricStep:
-                ModifyIpv4Interface(session, index, ("AutomaticMetric", (byte)1));
+                ModifyIpv4Interface(scope, index, ("AutomaticMetric", (byte)1));
                 break;
             case RemoveAddressStep remove:
-                RemoveAddress(session, index, remove.Address.Address);
+                RemoveAddress(scope, index, remove.Address.Address);
                 break;
             case AddAddressStep add:
-                await AddAddressAsync(session, index, add.Address).ConfigureAwait(false);
+                await AddAddressAsync(scope, index, add.Address).ConfigureAwait(false);
                 break;
             case RemoveGatewayStep remove:
-                RemoveGateway(session, index, remove.Gateway.NextHop);
+                RemoveGateway(scope, index, remove.Gateway.NextHop);
                 break;
             case AddGatewayStep add:
-                RemoveGateway(session, index, add.Gateway.NextHop);
-                AddRoute(session, index, add.Gateway.IsIpv6 ? Ipv6DefaultRoute : Ipv4DefaultRoute, add.Gateway.NextHop, add.Gateway.Metric);
+                RemoveGateway(scope, index, add.Gateway.NextHop);
+                AddRoute(scope, index, add.Gateway.IsIpv6 ? Ipv6DefaultRoute : Ipv4DefaultRoute, add.Gateway.NextHop, add.Gateway.Metric);
                 break;
             case RemoveRouteStep remove:
-                RemoveRoute(session, index, remove.Route);
+                RemoveRoute(scope, index, remove.Route);
                 break;
             case AddRouteStep add:
-                AddRoute(session, index, add.Route.DestinationPrefix, add.Route.NextHop, add.Route.Metric, add.Route.Persistent);
+                AddRoute(scope, index, add.Route.DestinationPrefix, add.Route.NextHop, add.Route.Metric, add.Route.Persistent);
                 break;
             default:
                 throw new NotSupportedException($"Unknown step {step.GetType().Name}.");
@@ -72,44 +72,37 @@ public sealed class WindowsNetworkWriter : INetworkWriter
 
     public Task SetAdapterEnabledAsync(Guid interfaceGuid, bool enabled) => Task.Run(() =>
     {
-        using var session = CimSession.Create(null);
-        using var parameters = new CimMethodParametersCollection();
-        Check(session.InvokeMethod(CimAccess.Namespace, FindAdapter(session, interfaceGuid), enabled ? "Enable" : "Disable", parameters));
+        using var adapter = FindAdapter(CimAccess.Connect(), interfaceGuid);
+        adapter.Invoke(enabled ? "Enable" : "Disable");
     });
 
     public Task RenameAdapterAsync(Guid interfaceGuid, string newName) => Task.Run(() =>
     {
-        using var session = CimSession.Create(null);
-        using var parameters = new CimMethodParametersCollection
-        {
-            CimMethodParameter.Create("NewName", newName, CimType.String, CimFlags.In),
-        };
-        Check(session.InvokeMethod(CimAccess.Namespace, FindAdapter(session, interfaceGuid), "Rename", parameters));
+        using var adapter = FindAdapter(CimAccess.Connect(), interfaceGuid);
+        adapter.Invoke("Rename", ("NewName", newName));
     });
 
     public Task RenewDhcpLeaseAsync(Guid interfaceGuid) => Task.Run(() =>
     {
-        const string ns = "root/cimv2";
-        using var session = CimSession.Create(null);
-
         // The only variable part is a formatted GUID, so nothing can be injected into the query.
-        var query = $"SELECT * FROM Win32_NetworkAdapterConfiguration WHERE SettingID = '{interfaceGuid:B}'";
-        var configuration = session.QueryInstances(ns, "WQL", query).FirstOrDefault()
+        var query = new ObjectQuery($"SELECT * FROM Win32_NetworkAdapterConfiguration WHERE SettingID = '{interfaceGuid:B}'");
+        using var searcher = new ManagementObjectSearcher(CimAccess.Connect(@"root\cimv2"), query);
+        using var found = searcher.Get();
+        using var configuration = found.Cast<ManagementObject>().FirstOrDefault()
             ?? throw new InvalidOperationException("The interface was not found.");
-        using var parameters = new CimMethodParametersCollection();
-        Check(session.InvokeMethod(ns, configuration, "RenewDHCPLease", parameters));
+        configuration.Invoke("RenewDHCPLease");
     });
 
-    private static CimInstance FindAdapter(CimSession session, Guid interfaceGuid) =>
-        session.Enumerate(CimAccess.AdapterClass)
+    private static ManagementObject FindAdapter(ManagementScope scope, Guid interfaceGuid) =>
+        scope.Enumerate(CimAccess.AdapterClass)
             .FirstOrDefault(a => Guid.TryParse(a.GetString("InterfaceGuid"), out var guid) && guid == interfaceGuid)
         ?? throw new InvalidOperationException("The interface was not found.");
 
-    private static void SetDhcp(CimSession session, Guid interfaceGuid, uint index, bool enabled)
+    private static void SetDhcp(ManagementScope scope, Guid interfaceGuid, uint index, bool enabled)
     {
-        if (GetIpv4Interface(session, index).GetNumber("ConnectionState") != 0)
+        if (GetIpv4Interface(scope, index).GetNumber("ConnectionState") != 0)
         {
-            ModifyIpv4Interface(session, index, ("Dhcp", (byte)(enabled ? 1 : 0)));
+            ModifyIpv4Interface(scope, index, ("Dhcp", (byte)(enabled ? 1 : 0)));
             return;
         }
 
@@ -121,28 +114,28 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         key.SetValue("EnableDHCP", enabled ? 1 : 0, RegistryValueKind.DWord);
     }
 
-    private static void ModifyIpv4Interface(CimSession session, uint index, params (string Property, object Value)[] changes)
+    private static void ModifyIpv4Interface(ManagementScope scope, uint index, params (string Property, object Value)[] changes)
     {
-        var instance = GetIpv4Interface(session, index);
+        var instance = GetIpv4Interface(scope, index);
         foreach (var (property, value) in changes)
         {
-            instance.CimInstanceProperties[property].Value = value;
+            instance[property] = value;
         }
 
-        session.ModifyInstance(CimAccess.Namespace, instance);
+        instance.Put(new PutOptions { Type = PutType.UpdateOnly });
     }
 
-    private static CimInstance GetIpv4Interface(CimSession session, uint index) =>
-        session.Enumerate(CimAccess.InterfaceClass)
+    private static ManagementObject GetIpv4Interface(ManagementScope scope, uint index) =>
+        scope.Enumerate(CimAccess.InterfaceClass)
             .FirstOrDefault(i => i.GetInterfaceIndex() == index && i.GetNumber("AddressFamily") == CimAccess.FamilyIpv4)
         ?? throw new InvalidOperationException("IPv4 is not available on the interface.");
 
-    private static async Task AddAddressAsync(CimSession session, uint index, AddressEntry entry)
+    private static async Task AddAddressAsync(ManagementScope scope, uint index, AddressEntry entry)
     {
         // MSFT_NetIPAddress.Create silently switches DHCP off, regardless of the store.
-        if (!entry.IsIpv6 && GetIpv4Interface(session, index).GetNumber("Dhcp") == 1)
+        if (!entry.IsIpv6 && GetIpv4Interface(scope, index).GetNumber("Dhcp") == 1)
         {
-            RemoveAddress(session, index, entry.Address);
+            RemoveAddress(scope, index, entry.Address);
             TemporaryAddress.Add(index, entry);
             return;
         }
@@ -150,63 +143,63 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         for (var attempt = 1; ; attempt++)
         {
             // A DHCP lease with the same address can linger for a moment after DHCP was switched off.
-            RemoveAddress(session, index, entry.Address);
+            RemoveAddress(scope, index, entry.Address);
             try
             {
-                using var parameters = new CimMethodParametersCollection
-                {
-                    CimMethodParameter.Create("InterfaceIndex", index, CimType.UInt32, CimFlags.In),
-                    CimMethodParameter.Create("IPAddress", entry.Address, CimType.String, CimFlags.In),
-                    CimMethodParameter.Create("AddressFamily", FamilyOf(entry.IsIpv6), CimType.UInt16, CimFlags.In),
-                    CimMethodParameter.Create("PrefixLength", (byte)entry.PrefixLength, CimType.UInt8, CimFlags.In),
-                    CimMethodParameter.Create("SkipAsSource", entry.SkipAsSource, CimType.Boolean, CimFlags.In),
-                };
-                Check(session.InvokeMethod(CimAccess.Namespace, CimAccess.AddressClass, "Create", parameters));
+                using var addresses = scope.GetClass(CimAccess.AddressClass);
+                addresses.Invoke(
+                    "Create",
+                    ("InterfaceIndex", index),
+                    ("IPAddress", entry.Address),
+                    ("AddressFamily", FamilyOf(entry.IsIpv6)),
+                    ("PrefixLength", (byte)entry.PrefixLength),
+                    ("SkipAsSource", entry.SkipAsSource));
                 return;
             }
-            catch (CimException exception) when (exception.NativeErrorCode == NativeErrorCode.AlreadyExists && attempt < AddAttempts)
+            catch (ManagementException exception) when (exception.ErrorCode == ManagementStatus.AlreadyExists && attempt < AddAttempts)
             {
                 await Task.Delay(_retryDelay).ConfigureAwait(false);
             }
         }
     }
 
-    private static void AddRoute(CimSession session, uint index, string destination, string nextHop, int? metric, bool persistent = true)
+    private static void AddRoute(ManagementScope scope, uint index, string destination, string nextHop, int? metric, bool persistent = true)
     {
-        using var parameters = new CimMethodParametersCollection
-        {
-            CimMethodParameter.Create("InterfaceIndex", index, CimType.UInt32, CimFlags.In),
-            CimMethodParameter.Create("DestinationPrefix", destination, CimType.String, CimFlags.In),
-            CimMethodParameter.Create("AddressFamily", FamilyOf(nextHop.Contains(':')), CimType.UInt16, CimFlags.In),
-            CimMethodParameter.Create("NextHop", nextHop, CimType.String, CimFlags.In),
-        };
+        List<(string Name, object Value)> arguments =
+        [
+            ("InterfaceIndex", index),
+            ("DestinationPrefix", destination),
+            ("AddressFamily", FamilyOf(nextHop.Contains(':'))),
+            ("NextHop", nextHop),
+        ];
         if (metric is { } value)
         {
-            parameters.Add(CimMethodParameter.Create("RouteMetric", (ushort)value, CimType.UInt16, CimFlags.In));
+            arguments.Add(("RouteMetric", (ushort)value));
         }
 
         // Without a store Windows writes to both, the active and the persistent one.
         if (!persistent)
         {
-            parameters.Add(CimMethodParameter.Create("PolicyStore", "ActiveStore", CimType.String, CimFlags.In));
+            arguments.Add(("PolicyStore", "ActiveStore"));
         }
 
-        Check(session.InvokeMethod(CimAccess.Namespace, CimAccess.RouteClass, "Create", parameters));
+        using var routes = scope.GetClass(CimAccess.RouteClass);
+        routes.Invoke("Create", [.. arguments]);
     }
 
     private static ushort FamilyOf(bool ipv6) => ipv6 ? CimAccess.FamilyIpv6 : CimAccess.FamilyIpv4;
 
     /// <summary>Windows appends the scope ID to link-local addresses.</summary>
-    private static void RemoveAddress(CimSession session, uint index, string address) =>
-        Delete(session, CimAccess.AddressClass, i => i.GetInterfaceIndex() == index && i.GetString("IPAddress")?.Split('%')[0] == address);
+    private static void RemoveAddress(ManagementScope scope, uint index, string address) =>
+        Delete(scope, CimAccess.AddressClass, i => i.GetInterfaceIndex() == index && i.GetString("IPAddress")?.Split('%')[0] == address);
 
-    private static void RemoveGateway(CimSession session, uint index, string nextHop) =>
-        Delete(session, CimAccess.RouteClass, i => i.GetInterfaceIndex() == index
+    private static void RemoveGateway(ManagementScope scope, uint index, string nextHop) =>
+        Delete(scope, CimAccess.RouteClass, i => i.GetInterfaceIndex() == index
             && i.GetString("DestinationPrefix") is Ipv4DefaultRoute or Ipv6DefaultRoute
             && i.GetString("NextHop") == nextHop);
 
-    private static void RemoveRoute(CimSession session, uint index, StaticRoute route) =>
-        Delete(session, CimAccess.RouteClass, i => i.GetInterfaceIndex() == index
+    private static void RemoveRoute(ManagementScope scope, uint index, StaticRoute route) =>
+        Delete(scope, CimAccess.RouteClass, i => i.GetInterfaceIndex() == index
             && i.GetString("DestinationPrefix") == route.DestinationPrefix
             && i.GetString("NextHop") == route.NextHop);
 
@@ -214,17 +207,16 @@ public sealed class WindowsNetworkWriter : INetworkWriter
     /// Deleting an active entry also removes its persistent counterpart. The second round catches entries that
     /// exist only in the persistent store, for example while the cable is unplugged.
     /// </summary>
-    private static void Delete(CimSession session, string className, Func<CimInstance, bool> predicate)
+    private static void Delete(ManagementScope scope, string className, Func<ManagementObject, bool> predicate)
     {
-        foreach (var instance in session.Enumerate(className).Where(predicate))
+        foreach (var instance in scope.Enumerate(className).Where(predicate))
         {
-            IgnoreNotFound(() => session.DeleteInstance(CimAccess.Namespace, instance));
+            IgnoreNotFound(instance.Delete);
         }
 
-        foreach (var instance in session.Enumerate(className, persistent: true).Where(predicate))
+        foreach (var instance in scope.Enumerate(className, persistent: true).Where(predicate))
         {
-            using var options = CimAccess.PersistentStore();
-            IgnoreNotFound(() => session.DeleteInstance(CimAccess.Namespace, instance, options));
+            IgnoreNotFound(() => instance.Delete(new DeleteOptions { Context = CimAccess.PersistentStore() }));
         }
     }
 
@@ -234,18 +226,9 @@ public sealed class WindowsNetworkWriter : INetworkWriter
         {
             action();
         }
-        catch (CimException exception) when (exception.NativeErrorCode == NativeErrorCode.NotFound)
+        catch (ManagementException exception) when (exception.ErrorCode == ManagementStatus.NotFound)
         {
             // Windows removed it in the meantime.
-        }
-    }
-
-    /// <summary>Win32_NetworkAdapterConfiguration returns 1 for "successful, reboot required".</summary>
-    private static void Check(CimMethodResult result)
-    {
-        if (result.ReturnValue?.Value is uint code and > 1)
-        {
-            throw new InvalidOperationException($"Windows reported error code {code}.");
         }
     }
 }

@@ -1,9 +1,9 @@
 using System.ComponentModel;
+using System.Management;
 using IPSwitcher.Core.Abstractions;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Net;
 using Microsoft.Extensions.Logging;
-using Microsoft.Management.Infrastructure;
 
 namespace IPSwitcher.Infrastructure.Network;
 
@@ -27,17 +27,17 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
 
     private IReadOnlyList<NetworkAdapterInfo> Read()
     {
-        using var session = CimSession.Create(null);
+        var scope = CimAccess.Connect();
         var data = new SystemData(
-            ByInterface(session.Enumerate(CimAccess.InterfaceClass)),
-            ByInterface(session.Enumerate(CimAccess.AddressClass)),
-            ByInterface(session.Enumerate(CimAccess.AddressClass, persistent: true)),
-            ByInterface(session.Enumerate(CimAccess.RouteClass)),
-            ByInterface(session.Enumerate(CimAccess.RouteClass, persistent: true)),
-            ByInterface(session.Enumerate(CimAccess.DnsServerClass)));
+            ByInterface(scope.Enumerate(CimAccess.InterfaceClass)),
+            ByInterface(scope.Enumerate(CimAccess.AddressClass)),
+            ByInterface(scope.Enumerate(CimAccess.AddressClass, persistent: true)),
+            ByInterface(scope.Enumerate(CimAccess.RouteClass)),
+            ByInterface(scope.Enumerate(CimAccess.RouteClass, persistent: true)),
+            ByInterface(scope.Enumerate(CimAccess.DnsServerClass)));
 
         var adapters = new List<NetworkAdapterInfo>();
-        foreach (var adapter in session.Enumerate(CimAccess.AdapterClass))
+        foreach (var adapter in scope.Enumerate(CimAccess.AdapterClass))
         {
             if (!adapter.GetBoolean("Hidden") && Guid.TryParse(adapter.GetString("InterfaceGuid"), out var guid))
             {
@@ -48,7 +48,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
         return adapters;
     }
 
-    private NetworkAdapterInfo ReadAdapter(CimInstance adapter, Guid guid, SystemData data)
+    private NetworkAdapterInfo ReadAdapter(ManagementObject adapter, Guid guid, SystemData data)
     {
         var index = adapter.GetInterfaceIndex();
         var identity = new InterfaceIdentity(
@@ -57,7 +57,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
             adapter.GetString("Name") ?? string.Empty,
             adapter.GetString("InterfaceDescription") ?? string.Empty);
         var status = GetStatus(adapter);
-        var currentMac = (adapter.CimInstanceProperties["NetworkAddresses"]?.Value as string[])?.FirstOrDefault();
+        var currentMac = (adapter["NetworkAddresses"] as string[])?.FirstOrDefault();
 
         return new NetworkAdapterInfo
         {
@@ -71,7 +71,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
             Ipv4Gateways = [.. Gateways(data.Routes[index], Ipv4DefaultRoute).Select(g => g.NextHop).Distinct()],
             DnsServers = [.. data.DnsServers[index]
                 .OrderBy(i => i.GetNumber("AddressFamily"))
-                .SelectMany(i => i.CimInstanceProperties["ServerAddresses"]?.Value as string[] ?? [])
+                .SelectMany(i => i["ServerAddresses"] as string[] ?? [])
                 .Distinct()],
             Configuration = status is AdapterStatus.Connected or AdapterStatus.Disconnected
                 ? ReadConfiguration(identity, index, data)
@@ -117,16 +117,16 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
         };
     }
 
-    private static bool IsStaticRoute(CimInstance route) =>
+    private static bool IsStaticRoute(ManagementObject route) =>
         route.GetString("DestinationPrefix") is not (null or Ipv4DefaultRoute or Ipv6DefaultRoute);
 
-    private static StaticRoute ToRoute(CimInstance route, bool persistent) =>
+    private static StaticRoute ToRoute(ManagementObject route, bool persistent) =>
         new(route.GetString("DestinationPrefix")!, route.GetString("NextHop") ?? string.Empty, (int)(route.GetNumber("RouteMetric") ?? 0))
         {
             Persistent = persistent,
         };
 
-    private static Ipv4State ReadIpv4(CimInstance ipv4, uint index, SystemData data)
+    private static Ipv4State ReadIpv4(ManagementObject ipv4, uint index, SystemData data)
     {
         var dhcp = ipv4.GetNumber("Dhcp") == 1;
 
@@ -157,7 +157,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
         };
     }
 
-    private static Ipv6State ReadIpv6(CimInstance ipv6, uint index, SystemData data) => new()
+    private static Ipv6State ReadIpv6(ManagementObject ipv6, uint index, SystemData data) => new()
     {
         DhcpEnabled = ipv6.GetNumber("Dhcp") == 1,
         Addresses = [.. OfFamily(data.Addresses[index], CimAccess.FamilyIpv6)
@@ -171,23 +171,23 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
         AutomaticMetric = ipv6.GetNumber("AutomaticMetric") != 0,
     };
 
-    private static ILookup<uint, CimInstance> ByInterface(List<CimInstance> instances) =>
+    private static ILookup<uint, ManagementObject> ByInterface(List<ManagementObject> instances) =>
         instances.ToLookup(i => i.GetInterfaceIndex());
 
-    private static IEnumerable<CimInstance> OfFamily(IEnumerable<CimInstance> instances, ushort family) =>
+    private static IEnumerable<ManagementObject> OfFamily(IEnumerable<ManagementObject> instances, ushort family) =>
         instances.Where(i => i.GetNumber("AddressFamily") == family);
 
-    private static IEnumerable<GatewayEntry> Gateways(IEnumerable<CimInstance> routes, string defaultRoute) => routes
+    private static IEnumerable<GatewayEntry> Gateways(IEnumerable<ManagementObject> routes, string defaultRoute) => routes
         .Where(r => r.GetString("DestinationPrefix") == defaultRoute)
         .Select(r => new GatewayEntry(r.GetString("NextHop") ?? string.Empty, (int?)r.GetNumber("RouteMetric")));
 
-    private static ActiveIpv4Address ToActiveAddress(CimInstance address) => new(
+    private static ActiveIpv4Address ToActiveAddress(ManagementObject address) => new(
         address.GetString("IPAddress") ?? string.Empty,
         (int)(address.GetNumber("PrefixLength") ?? 32),
         GetOrigin(address),
         GetState(address));
 
-    private static AddressState GetState(CimInstance address) => address.GetNumber("AddressState") switch
+    private static AddressState GetState(ManagementObject address) => address.GetNumber("AddressState") switch
     {
         1 => AddressState.Tentative,
         2 => AddressState.Duplicate,
@@ -195,7 +195,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
         _ => AddressState.Unknown,
     };
 
-    private static AddressOrigin GetOrigin(CimInstance address) => address.GetNumber("PrefixOrigin") switch
+    private static AddressOrigin GetOrigin(ManagementObject address) => address.GetNumber("PrefixOrigin") switch
     {
         1 => AddressOrigin.Manual,
         2 => AddressOrigin.LinkLocal,
@@ -205,7 +205,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
     };
 
     /// <summary>Same derivation as the Status column of Get-NetAdapter.</summary>
-    private static AdapterStatus GetStatus(CimInstance adapter) => adapter.GetNumber("InterfaceOperationalStatus") switch
+    private static AdapterStatus GetStatus(ManagementObject adapter) => adapter.GetNumber("InterfaceOperationalStatus") switch
     {
         1 => AdapterStatus.Connected,
         6 => AdapterStatus.NotPresent,
@@ -213,7 +213,7 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
         _ => AdapterStatus.Disconnected,
     };
 
-    private static AdapterKind GetKind(CimInstance adapter) => adapter.GetNumber("NdisPhysicalMedium") switch
+    private static AdapterKind GetKind(ManagementObject adapter) => adapter.GetNumber("NdisPhysicalMedium") switch
     {
         10 => AdapterKind.Bluetooth,
         _ when adapter.GetBoolean("Virtual") => AdapterKind.Virtual,
@@ -233,10 +233,10 @@ public sealed class WindowsNetworkReader(ILogger<WindowsNetworkReader> logger, T
     }
 
     private sealed record SystemData(
-        ILookup<uint, CimInstance> Interfaces,
-        ILookup<uint, CimInstance> Addresses,
-        ILookup<uint, CimInstance> PersistentAddresses,
-        ILookup<uint, CimInstance> Routes,
-        ILookup<uint, CimInstance> PersistentRoutes,
-        ILookup<uint, CimInstance> DnsServers);
+        ILookup<uint, ManagementObject> Interfaces,
+        ILookup<uint, ManagementObject> Addresses,
+        ILookup<uint, ManagementObject> PersistentAddresses,
+        ILookup<uint, ManagementObject> Routes,
+        ILookup<uint, ManagementObject> PersistentRoutes,
+        ILookup<uint, ManagementObject> DnsServers);
 }

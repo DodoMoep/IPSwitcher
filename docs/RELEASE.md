@@ -4,7 +4,7 @@
 
 1. Repository `IPSwitcher` auf GitHub anlegen und `main` übertragen. Die Update-Suche der App liest ohne Anmeldung und
    funktioniert deshalb nur bei einem **öffentlichen** Repository.
-2. Lizenz festlegen und `LICENSE` anlegen.
+2. Lizenzen neuer Abhängigkeiten prüfen: Sie müssen die Weitergabe erlauben und zur [GPL 3.0](../LICENSE) passen.
 3. Optional die Codesignierung einrichten, siehe unten.
 
 ## Version veröffentlichen

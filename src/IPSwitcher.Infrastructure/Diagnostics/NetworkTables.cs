@@ -1,6 +1,6 @@
+using System.Management;
 using IPSwitcher.Core.Diagnostics;
 using IPSwitcher.Infrastructure.Network;
-using Microsoft.Management.Infrastructure;
 
 namespace IPSwitcher.Infrastructure.Diagnostics;
 
@@ -10,11 +10,11 @@ public sealed class NetworkTables : INetworkTables
 
     public Task<IReadOnlyList<RouteRow>> GetRoutesAsync() => Task.Run<IReadOnlyList<RouteRow>>(() =>
     {
-        using var session = CimSession.Create(null);
-        var metrics = session.Enumerate(CimAccess.InterfaceClass)
+        var scope = CimAccess.Connect();
+        var metrics = scope.Enumerate(CimAccess.InterfaceClass)
             .ToLookup(i => (i.GetInterfaceIndex(), i.GetNumber("AddressFamily")), i => i.GetNumber("InterfaceMetric") ?? 0);
-        var persistent = session.Enumerate(CimAccess.RouteClass, persistent: true).Select(GetKey).ToHashSet();
-        return [.. session.Enumerate(CimAccess.RouteClass).Select(r => new RouteRow(
+        var persistent = scope.Enumerate(CimAccess.RouteClass, persistent: true).Select(GetKey).ToHashSet();
+        return [.. scope.Enumerate(CimAccess.RouteClass).Select(r => new RouteRow(
             r.GetString("DestinationPrefix") ?? string.Empty,
             r.GetString("NextHop") ?? string.Empty,
             r.GetString("InterfaceAlias") ?? string.Empty,
@@ -25,8 +25,8 @@ public sealed class NetworkTables : INetworkTables
 
     public Task<IReadOnlyList<NeighborRow>> GetNeighborsAsync() => Task.Run<IReadOnlyList<NeighborRow>>(() =>
     {
-        using var session = CimSession.Create(null);
-        return [.. session.Enumerate(NeighborClass).Select(n => new NeighborRow(
+        var scope = CimAccess.Connect();
+        return [.. scope.Enumerate(NeighborClass).Select(n => new NeighborRow(
             n.GetString("IPAddress") ?? string.Empty,
             n.GetString("LinkLayerAddress") ?? string.Empty,
             n.GetString("InterfaceAlias") ?? string.Empty,
@@ -44,6 +44,6 @@ public sealed class NetworkTables : INetworkTables
             n.GetNumber("AddressFamily") == CimAccess.FamilyIpv6))];
     });
 
-    private static (uint Index, string? Destination, string? NextHop) GetKey(CimInstance route) =>
+    private static (uint Index, string? Destination, string? NextHop) GetKey(ManagementObject route) =>
         (route.GetInterfaceIndex(), route.GetString("DestinationPrefix"), route.GetString("NextHop"));
 }

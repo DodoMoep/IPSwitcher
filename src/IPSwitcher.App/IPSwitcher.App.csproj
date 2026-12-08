@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <!-- Only for the icon in the notification area, which WPF does not offer. -->
     <UseWindowsForms>true</UseWindowsForms>
@@ -16,9 +16,9 @@
     <ProjectReference Include="..\IPSwitcher.Infrastructure\IPSwitcher.Infrastructure.csproj" />
     <!-- Referenced so that the helper always ends up next to IPSwitcher.exe. -->
     <ProjectReference Include="..\IPSwitcher.ElevatedHelper\IPSwitcher.ElevatedHelper.csproj" />
-    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="CommunityToolkit.Mvvm" GeneratePathProperty="true" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-    <PackageReference Include="WPF-UI" />
+    <PackageReference Include="WPF-UI" GeneratePathProperty="true" />
   </ItemGroup>
   <ItemGroup>
     <!-- Both would clash with the WPF types of the same name. -->
@@ -34,5 +34,21 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\IPSwitcher.ico" />
+    <!-- The GPL requires its text in every copy of the program. -->
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The licenses of the components require their text in every package. Taken from the packages, they always match the version. -->
+  <Target Name="AddLicenses" BeforeTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="ResolveFrameworkReferences">
+    <ItemGroup>
+      <LicenseFile Include="..\..\licenses\*.txt" />
+      <LicenseFile Include="$(PkgCommunityToolkit_Mvvm)\License.md;$(PkgCommunityToolkit_Mvvm)\ThirdPartyNotices.txt" Folder="CommunityToolkit.Mvvm\" />
+      <LicenseFile Include="$(PkgWPF-UI)\LICENSE.md;$(PkgWPF-UI)\ThirdPartyNotices.txt" Folder="WPF-UI\" />
+      <!-- The SDK also resolves the pack for web applications, which is not part of the app. -->
+      <RuntimeLicenseFolder Include="@(ResolvedRuntimePack->'%(PackageDirectory)')" Condition="'%(ResolvedRuntimePack.FrameworkName)' != 'Microsoft.AspNetCore.App'" />
+    </ItemGroup>
+    <ItemGroup>
+      <LicenseFile Include="%(RuntimeLicenseFolder.Identity)\LICENSE*;%(RuntimeLicenseFolder.Identity)\THIRD-PARTY-NOTICES*" Folder="%(RuntimeLicenseFolder.FrameworkName)\" />
+      <ResolvedFileToPublish Include="@(LicenseFile)" RelativePath="licenses\%(LicenseFile.Folder)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -11,9 +11,8 @@ public sealed class AboutViewModel(UpdateViewModel update, IUpdateService update
 
     public IReadOnlyList<string> Components { get; } =
     [
-        ".NET (MIT)",
+        ".NET (MIT, .NET Library License, Windows SDK License)",
         "CommunityToolkit.Mvvm (MIT)",
-        "Microsoft.Management.Infrastructure (MIT)",
         "Serilog (Apache 2.0)",
         "WPF UI (MIT)",
     ];

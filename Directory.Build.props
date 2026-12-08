@@ -2,6 +2,7 @@
   <PropertyGroup>
     <Version>1.1.0-dev</Version>
     <Product>IPSwitcher</Product>
+    <Copyright>Copyright © 2026 Dominic</Copyright>
     <NeutralLanguage>en</NeutralLanguage>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>

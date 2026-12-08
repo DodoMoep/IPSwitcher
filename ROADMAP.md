@@ -136,6 +136,16 @@ veröffentlichte Version 1.0.0-rc.1.
 
 Später möglich, nicht geplant: IPv6 Neighbor Discovery, SNMP, LLDP, UDP, Topologie, IPAM-Systeme.
 
-## Offene Entscheidungen
+## Vor der nächsten Veröffentlichung
 
-- **Lizenz:** noch nicht festgelegt, deshalb gibt es noch keine Datei `LICENSE`. Vor der ersten Veröffentlichung nötig.
+- [x] Lizenz festgelegt: GPL 3.0
+- [x] `Microsoft.Management.Infrastructure` durch `System.Management` ersetzt. Die Lizenz des Teilpakets
+  `Microsoft.Management.Infrastructure.Runtime.Win` erlaubt nur die Nutzung mit PowerShell und keine Weitergabe.
+- [x] `Microsoft.Windows.SDK.NET.dll` entfernt, Lizenzhinweise der Komponenten liegen den Paketen bei
+- [x] Downloads der Vorabversionen 1.0.0-rc.1, 1.1.0-rc.1 und 1.1.0-rc.2 entfernt, weil sie die Bibliothek enthalten
+- [x] [Zusätzliche Erlaubnis](licenses/ADDITIONAL-PERMISSION.txt) zur GPL: Weitergabe zusammen mit den wenigen Dateien der
+  .NET-Laufzeit, die nicht unter MIT stehen (siehe [licenses/NOTICE.txt](licenses/NOTICE.txt))
+
+Geprüft am 08.12.2026 in Windows Sandbox: alle 25 Integrationstests; mit lokal gebauten Paketen das Update über 1.1.0-rc.1 (die
+alten Bibliotheken verschwinden), ein statisches Profil über den echten Helper, Deinstallation und portable Version. Nicht erneut
+geprüft: Anwenden bei gezogenem Netzwerkkabel und ARM64.

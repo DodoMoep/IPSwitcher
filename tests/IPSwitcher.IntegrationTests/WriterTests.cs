@@ -1,3 +1,4 @@
+using System.Management;
 using System.Text.Json;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
@@ -168,6 +169,33 @@ public sealed class WriterTests : IAsyncLifetime
 
         await AssertAppliedAsync(InterfaceTarget.Dhcp() with { RemovedRoutes = [changed] });
         Assert.Empty((await GetConfigurationAsync()).StaticRoutes);
+    }
+
+    /// <summary>Such entries exist while the cable is unplugged, for example.</summary>
+    [Fact]
+    public async Task Removes_a_route_that_is_only_stored()
+    {
+        await AssertAppliedAsync(_static);
+        StaticRoute route = new("203.0.113.0/24", "192.0.2.254", 7);
+        await _writer.ExecuteAsync(_id, new AddRouteStep(route));
+        using (var active = CimAccess.Connect().Enumerate(CimAccess.RouteClass).Single(r => r.GetString("DestinationPrefix") == route.DestinationPrefix))
+        {
+            active.Delete(new DeleteOptions { Context = new() { { "PolicyStore", "ActiveStore" } } });
+        }
+
+        Assert.DoesNotContain(await new NetworkTables().GetRoutesAsync(), r => r.Destination == route.DestinationPrefix);
+        Assert.Contains(route, (await GetConfigurationAsync()).StaticRoutes);
+        await _writer.ExecuteAsync(_id, new RemoveRouteStep(route));
+        Assert.DoesNotContain(route, (await GetConfigurationAsync()).StaticRoutes);
+    }
+
+    [Fact]
+    public async Task Renews_the_lease()
+    {
+        Assert.SkipUnless(_hasDhcpServer, "The interface had no DHCP lease to begin with.");
+        await AssertAppliedAsync(InterfaceTarget.Dhcp());
+        await _writer.RenewDhcpLeaseAsync(_id);
+        await WaitForAsync(a => a.Ipv4Addresses.Any(i => i.Origin == AddressOrigin.Dhcp));
     }
 
     [Fact]

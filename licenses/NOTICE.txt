@@ -1,0 +1,24 @@
+IPSwitcher is licensed under the GNU General Public License, version 3, with an additional permission for the .NET
+runtime. See LICENSE.txt in the program folder and ADDITIONAL-PERMISSION.txt next to this file.
+
+The packages also contain the following components under their own licenses. The folders next to this file, which are
+added when the packages are built, contain the license texts and further notices.
+
+.NET runtime and desktop runtime, Microsoft.Extensions.*, System.Management, System.CodeDom
+    Copyright (c) .NET Foundation and Contributors. MIT License, except for these files:
+    .NET Library License (https://dotnet.microsoft.com/dotnet_library_license.htm):
+        coreclr.dll, Microsoft.DiaSymReader.Native.*.dll, PresentationNative_cor3.dll, vcruntime140_cor3.dll,
+        wpfgfx_cor3.dll
+    Windows SDK License (https://learn.microsoft.com/legal/windows-sdk/license):
+        D3DCompiler_47_cor3.dll
+
+CommunityToolkit.Mvvm
+    Copyright (c) .NET Foundation and Contributors. MIT License.
+
+Serilog, Serilog.Extensions.Logging, Serilog.Sinks.File
+    Copyright (c) Serilog Contributors. Apache License 2.0, see Apache-2.0.txt.
+
+WPF UI, including the font Fluent System Icons
+    Copyright (c) Leszek Pomianowski and WPF UI Contributors, Microsoft Corporation. MIT License.
+    The notices of WPF UI also mention the font Segoe Fluent Icons. The library does not contain it and uses the
+    copy that is part of Windows.
