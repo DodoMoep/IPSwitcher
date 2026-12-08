@@ -16,6 +16,7 @@ public partial class MainWindow : FluentWindow
 
     private readonly SettingsService _settings;
     private AppTheme? _appliedTheme;
+    private bool _followsSystem;
     private Type _startPage = typeof(OverviewPage);
 
     public MainWindow(SettingsService settings, INavigationViewPageProvider pages, ISnackbarService snackbar)
@@ -25,7 +26,11 @@ public partial class MainWindow : FluentWindow
         Navigation.SetPageProviderService(pages);
         snackbar.SetSnackbarPresenter(Snackbar);
         settings.Changed += (_, _) => ApplyTheme();
-        Loaded += (_, _) => Navigation.Navigate(_startPage);
+        Loaded += (_, _) =>
+        {
+            FollowSystem();
+            Navigation.Navigate(_startPage);
+        };
 
         // Not on Loaded: dialogs can appear while this window has never been shown.
         ApplyTheme();
@@ -81,12 +86,32 @@ public partial class MainWindow : FluentWindow
         if (theme == AppTheme.System)
         {
             ApplicationThemeManager.ApplySystemTheme();
+        }
+        else
+        {
+            ApplicationThemeManager.Apply(theme == AppTheme.Dark ? ApplicationTheme.Dark : ApplicationTheme.Light);
+        }
+
+        FollowSystem();
+    }
+
+    /// <summary>Reacts to changes of the Windows theme. The library can do this only for a window that has been shown.</summary>
+    private void FollowSystem()
+    {
+        var follows = _settings.Current.Theme == AppTheme.System;
+        if (!IsLoaded || follows == _followsSystem)
+        {
+            return;
+        }
+
+        _followsSystem = follows;
+        if (follows)
+        {
             SystemThemeWatcher.Watch(this);
         }
         else
         {
             SystemThemeWatcher.UnWatch(this);
-            ApplicationThemeManager.Apply(theme == AppTheme.Dark ? ApplicationTheme.Dark : ApplicationTheme.Light);
         }
     }
 
