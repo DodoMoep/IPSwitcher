@@ -47,9 +47,10 @@ public interface IUpdateService
 
     SemanticVersion CurrentVersion { get; }
 
+    /// <param name="includePreReleases">Also consider previews such as 1.2.0-rc.1.</param>
     /// <returns>The latest release, or null if none has been published or it is not newer than this version.</returns>
     /// <exception cref="HttpRequestException">There is no connection or the server reported an error.</exception>
-    Task<ReleaseInfo?> FindUpdateAsync(CancellationToken cancellationToken);
+    Task<ReleaseInfo?> FindUpdateAsync(bool includePreReleases, CancellationToken cancellationToken);
 
     /// <summary>Downloads the package that fits this installation and compares it with the published checksum.</summary>
     /// <exception cref="UpdateVerificationException">The release is incomplete or the content does not match.</exception>

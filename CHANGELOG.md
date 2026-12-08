@@ -14,6 +14,8 @@ Geplant als Version 1.1.0. Version 1.0.0 ist nur als Vorabversion erschienen.
 - IP-Scanner: Scanprofile, auch verknüpft mit Netzwerkprofilen; Scanverlauf mit Vergleich und Erkennung neuer Geräte
 - IP-Scanner: eigene Namen und Beschreibungen für Geräte; Export als CSV, JSON und HTML
 - IP-Scanner: Filter, anpassbare Spalten, Gerätedetails und Kontextmenü mit Übergabe an die Netzwerktools
+- Auf Wunsch schlägt die Update-Suche auch Vorabversionen vor. Bei einer installierten Vorabversion ist das
+  voreingestellt
 
 ### Behoben
 

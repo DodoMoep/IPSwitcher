@@ -7,6 +7,8 @@ namespace IPSwitcher.Core.Updates;
 /// <summary>A version as defined by semver.org, for example "1.2.0" or "1.2.0-rc.1".</summary>
 public sealed partial record SemanticVersion(int Major, int Minor, int Patch, string PreRelease = "") : IComparable<SemanticVersion>
 {
+    public bool IsPreRelease => PreRelease.Length > 0;
+
     public static bool operator <(SemanticVersion left, SemanticVersion right) => left.CompareTo(right) < 0;
 
     public static bool operator >(SemanticVersion left, SemanticVersion right) => left.CompareTo(right) > 0;

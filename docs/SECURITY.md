@@ -66,7 +66,7 @@ Administratorkonto im UAC-Dialog angegeben wird. Der Helper läuft dann unter di
 
 ## Updates
 
-1. Die App fragt die neueste Version des fest eingebauten GitHub-Repositorys ab. Übertragen wird nur die Anfrage mit der
+1. Die App fragt die neueste Version des fest eingebauten GitHub-Repositorys ab, Vorabversionen nur mit gesetztem Haken. Übertragen wird nur die Anfrage mit der
    installierten Version in der Kennung.
 2. Heruntergeladen wird erst nach einem Klick, nur über HTTPS und nur von Adressen dieses Repositorys.
 3. Die Datei muss zur Prüfsumme in `SHA256SUMS.txt` passen, sonst wird sie gelöscht.

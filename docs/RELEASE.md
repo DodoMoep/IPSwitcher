@@ -29,7 +29,10 @@ git push origin v1.0.0
 ```
 
 Der Workflow `release.yml` testet, baut die Pakete für x64 und ARM64 und veröffentlicht sie. Ein Tag mit Zusatz wie
-`v1.1.0-rc.1` wird als Vorabversion veröffentlicht. Die App bietet Vorabversionen nicht als Update an.
+`v1.1.0-rc.1` wird als Vorabversion veröffentlicht. Die App bietet
+Vorabversionen nur an, wenn unter „Über IPSwitcher“ der Haken „Vorabversionen einbeziehen“ gesetzt ist. Ohne eigene Entscheidung ist
+er bei einer installierten Vorabversion gesetzt, bei einer endgültigen nicht. 1.0.0-rc.1 und 1.1.0-rc.1 kennen den Haken noch nicht
+und finden nur endgültige Versionen.
 
 | Datei | Inhalt |
 |---|---|

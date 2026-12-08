@@ -613,7 +613,7 @@
     <value>Version {0}</value>
   </data>
   <data name="About_Privacy" xml:space="preserve">
-    <value>IPSwitcher works offline, sends no usage data and needs no account. It only connects when you use the network tools or check for updates.</value>
+    <value>IPSwitcher works locally, does not transmit any usage data and needs no account. Connections are made only when you use the network tools or the IP scanner, download vendor data or look for updates, and for automatic checks that you have switched on.</value>
   </data>
   <data name="About_Components" xml:space="preserve">
     <value>Open source components</value>
@@ -2096,5 +2096,14 @@
   </data>
   <data name="Scan_ReadingHistory" xml:space="preserve">
     <value>Reading the scan history …</value>
+  </data>
+  <data name="Update_PreReleases" xml:space="preserve">
+    <value>Include previews</value>
+  </data>
+  <data name="Update_PreReleasesText" xml:space="preserve">
+    <value>Previews show new functions earlier, but can contain errors.</value>
+  </data>
+  <data name="Update_NoneStable" xml:space="preserve">
+    <value>There is no newer final version.</value>
   </data>
 </root>

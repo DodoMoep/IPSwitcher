@@ -20,6 +20,12 @@
             <TextBlock Style="{StaticResource Secondary}" Text="{l:Loc Update_AutomaticText}" />
           </StackPanel>
         </DockPanel>
+        <CheckBox
+          Margin="0,10,0,0"
+          Content="{l:Loc Update_PreReleases}"
+          IsChecked="{Binding IncludesPreReleases}"
+          IsEnabled="{Binding IsIdle}" />
+        <TextBlock Style="{StaticResource Secondary}" Text="{l:Loc Update_PreReleasesText}" />
         <TextBlock
           Margin="0,14,0,0"
           Style="{StaticResource Body}"

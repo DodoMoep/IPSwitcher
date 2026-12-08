@@ -27,6 +27,16 @@ public sealed partial class UpdateViewModel(IUpdateService updates, SettingsServ
         set => SetAutomatic(value);
     }
 
+    /// <summary>False while something is being looked for or downloaded.</summary>
+    [ObservableProperty]
+    public partial bool IsIdle { get; private set; } = true;
+
+    public bool IncludesPreReleases
+    {
+        get => settings.Current.IncludePreReleases ?? updates.CurrentVersion.IsPreRelease;
+        set => SetPreReleases(value);
+    }
+
     [ObservableProperty]
     public partial string Status { get; private set; } = string.Empty;
 
@@ -79,13 +89,31 @@ public sealed partial class UpdateViewModel(IUpdateService updates, SettingsServ
         }
     }
 
-    private async Task FindAsync(CancellationToken cancellationToken)
+    private async void SetPreReleases(bool value)
+    {
+        if (value != IncludesPreReleases)
+        {
+            // What was found so far may not be wanted any more.
+            Reset();
+            Status = string.Empty;
+            await settings.UpdateAsync(s => s with { IncludePreReleases = value });
+            OnPropertyChanged(nameof(IncludesPreReleases));
+        }
+    }
+
+    private void Reset()
     {
         _release = null;
         CanDownload = false;
         Notes = string.Empty;
-        _release = await updates.FindUpdateAsync(cancellationToken);
-        Status = _release is null ? Loc.Get("Update_None") : Loc.Format("Update_Available", _release.Version);
+    }
+
+    private async Task FindAsync(CancellationToken cancellationToken)
+    {
+        Reset();
+        var includesPreReleases = IncludesPreReleases;
+        _release = await updates.FindUpdateAsync(includesPreReleases, cancellationToken);
+        Status = _release is null ? Loc.Get(includesPreReleases ? "Update_None" : "Update_NoneStable") : Loc.Format("Update_Available", _release.Version);
         Notes = _release?.Notes ?? string.Empty;
         CanDownload = _release is not null && _verified?.Version != _release.Version;
     }
@@ -94,6 +122,7 @@ public sealed partial class UpdateViewModel(IUpdateService updates, SettingsServ
     private async Task CheckAsync(CancellationToken cancellationToken)
     {
         Status = Loc.Get("Tools_Connecting");
+        IsIdle = false;
         try
         {
             await FindAsync(cancellationToken);
@@ -103,6 +132,10 @@ public sealed partial class UpdateViewModel(IUpdateService updates, SettingsServ
             logger.LogWarning(exception, "The update check failed");
             Status = Loc.Format("Update_CheckFailed", exception.Message);
         }
+        finally
+        {
+            IsIdle = true;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanDownload), IncludeCancelCommand = true)]
@@ -111,6 +144,7 @@ public sealed partial class UpdateViewModel(IUpdateService updates, SettingsServ
         var release = _release!;
         Status = Loc.Format("Update_Downloading", release.Version);
         Progress = 0;
+        IsIdle = false;
         try
         {
             _verified = await updates.DownloadAsync(release, new Progress<double>(p => Progress = p * 100), cancellationToken);
@@ -132,6 +166,10 @@ public sealed partial class UpdateViewModel(IUpdateService updates, SettingsServ
         {
             logger.LogWarning(exception, "The download failed");
             Status = Loc.Format("Update_DownloadFailed", exception.Message);
+        }
+        finally
+        {
+            IsIdle = true;
         }
     }
 

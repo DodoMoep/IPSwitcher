@@ -49,5 +49,8 @@ public sealed record AppSettings
     /// <summary>Look for updates once a day. Off by default: without consent the app does not connect to anything.</summary>
     public bool CheckForUpdates { get; init; }
 
+    /// <summary>Null as long as the user has not decided: then only those who already use a preview are offered others.</summary>
+    public bool? IncludePreReleases { get; init; }
+
     public DateTimeOffset LastUpdateCheck { get; init; }
 }

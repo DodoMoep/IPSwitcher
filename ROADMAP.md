@@ -69,6 +69,10 @@ deinstallieren. Der ARM64-Installer lehnt x64-Systeme ab. Die portable Version s
 Update-Suche wurde mit echten GitHub-Antworten geprüft, Herunterladen und Ablehnen gegen einen simulierten Server. Die
 offenen Punkte brauchen zwei veröffentlichte Versionen, ein Zertifikat oder ein ARM64-Gerät.
 
+Am 08.12.2026 in Windows Sandbox: Eine lokal gebaute Version 1.0.1 fand mit dem Haken „Vorabversionen einbeziehen“ die
+veröffentlichte 1.1.0-rc.1, lud sie herunter, prüfte sie und startete den Installer. Offen bleibt derselbe Weg zwischen zwei
+veröffentlichten Versionen; 1.0.0-rc.1 und 1.1.0-rc.1 finden nur endgültige Versionen.
+
 ## IP-Scanner (nächste Minor-Version)
 
 Nachtrag zum ursprünglichen Auftrag. Die offenen Punkte oben brauchen Hardware, ein Zertifikat oder eine Entscheidung und
@@ -120,7 +124,7 @@ gerendert. Nicht geprüft: die CSV-Datei in Excel selbst.
 
 - [x] Leistung mit großen Netzen, Sicherheitsprüfung, vollständige Regression
 - [x] Übersetzungen, Dokumentation, Installer, portable Version, Release vorbereiten
-- [ ] Vorabversion 1.1.0-rc.1 veröffentlicht
+- [x] Vorabversion 1.1.0-rc.1 veröffentlicht (08.12.2026)
 
 Geprüft am 08.12.2026 mit den Paketen 1.1.0-rc.1 in Windows Sandbox: Update von 1.0.0-rc.1 über den Installer, während die alte
 Version läuft; Daten bleiben erhalten; Scan mit der installierten App; Profil mit verknüpftem Scan über den echten Helper

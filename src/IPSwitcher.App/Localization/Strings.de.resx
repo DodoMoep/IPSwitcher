@@ -613,7 +613,7 @@
     <value>Version {0}</value>
   </data>
   <data name="About_Privacy" xml:space="preserve">
-    <value>IPSwitcher arbeitet lokal, überträgt keine Nutzungsdaten und benötigt kein Konto. Verbindungen entstehen nur, wenn Sie die Netzwerktools verwenden oder nach Updates suchen.</value>
+    <value>IPSwitcher arbeitet lokal, überträgt keine Nutzungsdaten und benötigt kein Konto. Verbindungen entstehen nur, wenn Sie die Netzwerktools oder den IP-Scanner verwenden, Herstellerdaten herunterladen oder nach Updates suchen, sowie durch automatische Abfragen, die Sie eingeschaltet haben.</value>
   </data>
   <data name="About_Components" xml:space="preserve">
     <value>Open-Source-Komponenten</value>
@@ -2096,5 +2096,14 @@
   </data>
   <data name="Scan_ReadingHistory" xml:space="preserve">
     <value>Scanverlauf wird gelesen …</value>
+  </data>
+  <data name="Update_PreReleases" xml:space="preserve">
+    <value>Vorabversionen einbeziehen</value>
+  </data>
+  <data name="Update_PreReleasesText" xml:space="preserve">
+    <value>Vorabversionen zeigen neue Funktionen früher, können aber Fehler enthalten.</value>
+  </data>
+  <data name="Update_NoneStable" xml:space="preserve">
+    <value>Es gibt keine neuere endgültige Version.</value>
   </data>
 </root>

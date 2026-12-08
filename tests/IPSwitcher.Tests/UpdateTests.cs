@@ -2,10 +2,14 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using IPSwitcher.App.Services;
+using IPSwitcher.App.ViewModels;
+using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Updates;
 using IPSwitcher.Infrastructure.Storage;
 using IPSwitcher.Infrastructure.Updates;
 using IPSwitcher.Tests.Fakes;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace IPSwitcher.Tests;
 
@@ -30,18 +34,56 @@ public sealed class UpdateTests : IDisposable
     {
         Publish(tag);
         using var service = Service();
-        Assert.Equal(expected, await service.FindUpdateAsync(Cancel) is not null);
+        Assert.Equal(expected, await service.FindUpdateAsync(false, Cancel) is not null);
+    }
+
+    /// <summary>GitHub sorts by date, so a correction of an old version can come first.</summary>
+    [Theory]
+    [InlineData("1.0.0", "v1.0.1,v1.2.0-rc.2,v1.2.0-rc.1,nightly,v1.1.0", "1.2.0-rc.2")]
+    [InlineData("1.0.0-rc.1", "v1.1.0-rc.1,v1.0.0-rc.1", "1.1.0-rc.1")]
+    [InlineData("1.1.0-rc.1", "v1.1.0,v1.1.0-rc.1", "1.1.0")]
+    [InlineData("1.1.0", "v1.1.0,v1.1.0-rc.2", null)]
+    [InlineData("1.0.0", "", null)]
+    public async Task Finds_previews_if_wanted(string current, string tags, string? expected)
+    {
+        _server.Responses["https://api.github.com/repos/owner/IPSwitcher/releases?per_page=30"] = (
+            HttpStatusCode.OK, JsonSerializer.SerializeToUtf8Bytes(tags.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(t => new { tag_name = t, assets = Array.Empty<object>() })));
+        Assert.True(SemanticVersion.TryParse(current, out var version));
+        using var service = Service(version: version);
+        Assert.Equal(expected, (await service.FindUpdateAsync(true, Cancel))?.Version.ToString());
+
+        // Without consent only the final version is asked for, and there is none.
+        Assert.Null(await service.FindUpdateAsync(false, Cancel));
+    }
+
+    [Theory]
+    [InlineData("1.0.0", null, false)]
+    [InlineData("1.0.0-rc.1", null, true)]
+    [InlineData("1.0.0", true, true)]
+    [InlineData("1.0.0-rc.1", false, false)]
+    public async Task The_user_decides_about_previews(string current, bool? choice, bool expected)
+    {
+        Assert.True(SemanticVersion.TryParse(current, out var version));
+        using var settings = new SettingsService(new MemoryDocument<AppSettings>(new AppSettings { IncludePreReleases = choice }));
+        await settings.LoadAsync();
+        using var service = Service(version: version);
+        var update = new UpdateViewModel(service, settings, new FakeUserInterface(), TimeProvider.System, NullLogger<UpdateViewModel>.Instance);
+        Assert.Equal(expected, update.IncludesPreReleases);
+        await update.CheckCommand.ExecuteAsync(null);
+        Assert.EndsWith(expected ? "releases?per_page=30" : "releases/latest", Assert.Single(_server.Requests), StringComparison.Ordinal);
+        update.IncludesPreReleases = !expected;
+        Assert.Equal((!expected, !expected, string.Empty), (settings.Current.IncludePreReleases, update.IncludesPreReleases, update.Status));
     }
 
     [Fact]
     public async Task Handles_a_project_without_releases_and_server_errors()
     {
         using var service = Service();
-        Assert.Null(await service.FindUpdateAsync(Cancel));
+        Assert.Null(await service.FindUpdateAsync(false, Cancel));
         _server.Responses["https://api.github.com/repos/owner/IPSwitcher/releases/latest"] = (HttpStatusCode.OK, "[]"u8.ToArray());
-        await Assert.ThrowsAsync<HttpRequestException>(() => service.FindUpdateAsync(Cancel));
+        await Assert.ThrowsAsync<HttpRequestException>(() => service.FindUpdateAsync(false, Cancel));
         _server.Responses["https://api.github.com/repos/owner/IPSwitcher/releases/latest"] = (HttpStatusCode.Forbidden, []);
-        await Assert.ThrowsAsync<HttpRequestException>(() => service.FindUpdateAsync(Cancel));
+        await Assert.ThrowsAsync<HttpRequestException>(() => service.FindUpdateAsync(false, Cancel));
     }
 
     [Theory]
@@ -54,7 +96,7 @@ public sealed class UpdateTests : IDisposable
     {
         using var service = Service(repository);
         Assert.False(service.IsConfigured);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.FindUpdateAsync(Cancel));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.FindUpdateAsync(false, Cancel));
         Assert.Empty(_server.Requests);
     }
 
@@ -65,7 +107,7 @@ public sealed class UpdateTests : IDisposable
     {
         var content = Publish("v1.1.0");
         using var service = Service(kind: kind, architecture: architecture);
-        var update = await service.DownloadAsync((await service.FindUpdateAsync(Cancel))!, new Progress<double>(), Cancel);
+        var update = await service.DownloadAsync((await service.FindUpdateAsync(false, Cancel))!, new Progress<double>(), Cancel);
         Assert.Equal((name, kind), (Path.GetFileName(update.Path), update.Kind));
         Assert.Equal(content, await File.ReadAllBytesAsync(update.Path, Cancel));
         Assert.Single(Directory.GetFiles(_directory.Path));
@@ -111,7 +153,7 @@ public sealed class UpdateTests : IDisposable
     {
         Publish("v1.1.0");
         using var service = Service();
-        var update = await service.DownloadAsync((await service.FindUpdateAsync(Cancel))!, new Progress<double>(), Cancel);
+        var update = await service.DownloadAsync((await service.FindUpdateAsync(false, Cancel))!, new Progress<double>(), Cancel);
         await File.AppendAllTextAsync(update.Path, "x", Cancel);
         Assert.Throws<UpdateVerificationException>(() => service.StartInstaller(update));
         Assert.Throws<InvalidOperationException>(() => service.StartInstaller(update with { Kind = PackageKind.Portable }));
@@ -160,13 +202,13 @@ public sealed class UpdateTests : IDisposable
     private async Task AssertRejectedAsync()
     {
         using var service = Service();
-        var release = await service.FindUpdateAsync(Cancel);
+        var release = await service.FindUpdateAsync(false, Cancel);
         await Assert.ThrowsAsync<UpdateVerificationException>(() => service.DownloadAsync(release!, new Progress<double>(), Cancel));
         Assert.Empty(Directory.GetFiles(_directory.Path));
     }
 
-    private GitHubUpdateService Service(string repository = "owner/IPSwitcher", PackageKind kind = PackageKind.Installer, string architecture = "x64") =>
-        new(new UpdateOptions(repository, new SemanticVersion(1, 0, 0), kind, architecture, _directory.Path), _server);
+    private GitHubUpdateService Service(string repository = "owner/IPSwitcher", PackageKind kind = PackageKind.Installer, string architecture = "x64", SemanticVersion? version = null) =>
+        new(new UpdateOptions(repository, version ?? new SemanticVersion(1, 0, 0), kind, architecture, _directory.Path), _server);
 
     private byte[] Publish(string tag, string address = Base)
     {

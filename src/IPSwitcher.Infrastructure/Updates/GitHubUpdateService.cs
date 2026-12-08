@@ -14,6 +14,9 @@ public sealed partial class GitHubUpdateService : IUpdateService, IDisposable
     private const long MaxPackageBytes = 500 * 1024 * 1024;
     private const int MaxTextBytes = 5 * 1024 * 1024;
 
+    /// <summary>The list is sorted by date, so the highest version is certainly among the first ones.</summary>
+    private const int ReleaseCount = 30;
+
     private readonly UpdateOptions _options;
     private readonly HttpClient _client;
 
@@ -30,7 +33,7 @@ public sealed partial class GitHubUpdateService : IUpdateService, IDisposable
 
     public SemanticVersion CurrentVersion => _options.CurrentVersion;
 
-    public async Task<ReleaseInfo?> FindUpdateAsync(CancellationToken cancellationToken)
+    public async Task<ReleaseInfo?> FindUpdateAsync(bool includePreReleases, CancellationToken cancellationToken)
     {
         if (!IsConfigured)
         {
@@ -42,14 +45,14 @@ public sealed partial class GitHubUpdateService : IUpdateService, IDisposable
         try
         {
             using var response = await _client.GetAsync(
-                new Uri($"https://api.github.com/repos/{_options.Repository}/releases/latest"), HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+                new Uri($"https://api.github.com/repos/{_options.Repository}/releases{(includePreReleases ? $"?per_page={ReleaseCount}" : "/latest")}"), HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 return null;
             }
 
             response.EnsureSuccessStatusCode();
-            var release = Parse(await LimitedContent.ReadAsync(response, MaxTextBytes, timeout.Token).ConfigureAwait(false));
+            var release = Parse(await LimitedContent.ReadAsync(response, MaxTextBytes, timeout.Token).ConfigureAwait(false), includePreReleases);
             return release is not null && release.Version > CurrentVersion ? release : null;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -123,28 +126,36 @@ public sealed partial class GitHubUpdateService : IUpdateService, IDisposable
 
     public void Dispose() => _client.Dispose();
 
-    internal static ReleaseInfo? Parse(byte[] json)
+    /// <param name="json">A single release, or a list of which the highest version counts.</param>
+    internal static ReleaseInfo? Parse(byte[] json, bool isList)
     {
         try
         {
             using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
-            if (!SemanticVersion.TryParse(root.GetProperty("tag_name").GetString(), out var version))
-            {
-                return null;
-            }
-
-            var notes = root.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String ? body.GetString()! : string.Empty;
-            var assets = root.GetProperty("assets").EnumerateArray()
-                .Select(a => new ReleaseAsset(
-                    a.GetProperty("name").GetString()!, new Uri(a.GetProperty("browser_download_url").GetString()!), a.GetProperty("size").GetInt64()))
-                .ToList();
-            return new ReleaseInfo(version, notes, assets);
+            return isList
+                ? document.RootElement.EnumerateArray().Select(Parse).OfType<ReleaseInfo>().MaxBy(r => r.Version)
+                : Parse(document.RootElement);
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentNullException)
         {
             throw new HttpRequestException("The server sent an unexpected answer.", exception);
         }
+    }
+
+    /// <returns>Null if the tag is not a version.</returns>
+    private static ReleaseInfo? Parse(JsonElement release)
+    {
+        if (!SemanticVersion.TryParse(release.GetProperty("tag_name").GetString(), out var version))
+        {
+            return null;
+        }
+
+        var notes = release.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String ? body.GetString()! : string.Empty;
+        var assets = release.GetProperty("assets").EnumerateArray()
+            .Select(a => new ReleaseAsset(
+                a.GetProperty("name").GetString()!, new Uri(a.GetProperty("browser_download_url").GetString()!), a.GetProperty("size").GetInt64()))
+            .ToList();
+        return new ReleaseInfo(version, notes, assets);
     }
 
     private ReleaseAsset FindAsset(ReleaseInfo release, string name)
