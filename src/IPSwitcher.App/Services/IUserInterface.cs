@@ -1,6 +1,7 @@
 using IPSwitcher.App.ViewModels;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
+using IPSwitcher.Core.Scanning;
 
 namespace IPSwitcher.App.Services;
 
@@ -26,11 +27,42 @@ public interface IUserInterface
 
     bool ShowImport(ImportViewModel import);
 
+    void ShowPortProfiles(PortProfilesViewModel profiles);
+
+    /// <summary>Shows the editor and returns true if the user accepted valid input.</summary>
+    bool ShowPortProfileEditor(PortProfileEditorViewModel editor);
+
+    void ShowScanProfiles(ScanProfilesViewModel profiles);
+
+    /// <inheritdoc cref="ShowPortProfileEditor"/>
+    bool ShowScanProfileEditor(ScanProfileEditorViewModel editor);
+
+    void ShowScanHistory(ScanHistoryViewModel history);
+
+    void ShowComparison(ScanComparisonViewModel comparison);
+
+    bool ShowScanExport(ScanExportViewModel export);
+
+    /// <returns>The chosen path, or null if cancelled.</returns>
+    string? ChooseExportFile(string suggestedName, ScanExportFormat format);
+
+    /// <summary>Shows everything that a scan found out about a device and returns true if the note is to be saved.</summary>
+    bool ShowDevice(DeviceViewModel device);
+
+    /// <summary>Opens the page with the scanner.</summary>
+    void ShowScanner();
+
+    /// <summary>Opens the page with the network tools.</summary>
+    void ShowTools();
+
     /// <returns>The chosen path, or null if cancelled.</returns>
     string? ChooseFileToSave(string suggestedName);
 
     /// <inheritdoc cref="ChooseFileToSave"/>
     string? ChooseFileToOpen();
+
+    /// <returns>The chosen vendor lists; empty if cancelled.</returns>
+    IReadOnlyList<string> ChooseVendorFiles();
 
     /// <summary>Lets the user review and apply a change.</summary>
     /// <param name="change">Null lets the user choose a profile.</param>

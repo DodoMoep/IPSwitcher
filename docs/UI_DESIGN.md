@@ -11,6 +11,7 @@ Im schmalen Fenster klappt die Navigation auf Symbole ein, Karten brechen um.
 | Netzwerkinterfaces | 1 |
 | Profile | 1 |
 | Kategorien | 2 |
+| IP-Scanner | Nachtrag |
 | Netzwerktools | 3 |
 | Verlauf (in Phase 1 „Sicherungen“) | 1 / 2 |
 | Einstellungen | 1 |
@@ -83,6 +84,14 @@ Tastendruck nichts bestätigt.
 Eine Seite mit Reitern: Ping, DNS-Lookup, Port-Test, Traceroute, Subnetzrechner, Routing-Tabelle, ARP / Nachbarn. Ein
 kontinuierlicher Ping läuft beim Wechsel der Seite weiter, damit sich ein Profilwechsel beobachten lässt. „Konfiguration
 kopieren“ legt alle verbundenen Interfaces als Text in die Zwischenablage.
+
+## IP-Scanner
+
+Oben Interface, Quelladresse und Bereich, darunter Verfahren, Ports und eingeklappte Optionen, dann Aktionen, Filter,
+Fortschritt und Tabelle. Details öffnen sich per Doppelklick, alles Weitere steht im Kontextmenü der Zeile. Scanprofil und Scanverlauf stehen
+rechts neben dem Titel. Adressen ohne Antwort sind zunächst ausgeblendet. Ein gefundenes Gerät, das beim erneuten Prüfen nicht antwortet,
+bleibt sichtbar. Die Tabelle füllt das Fenster; reicht der Platz nicht, scrollt die ganze Seite. Ein Scan läuft beim Wechsel
+der Seite weiter.
 
 ## Infobereich
 

@@ -1,0 +1,38 @@
+<ui:FluentWindow
+  x:Class="IPSwitcher.App.Views.ScanComparisonWindow"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization"
+  Title="{Binding Title, Mode=OneWay}"
+  Width="1000"
+  Height="560"
+  MinWidth="560"
+  MinHeight="320"
+  ExtendsContentIntoTitleBar="True"
+  ShowInTaskbar="False"
+  WindowBackdropType="Mica">
+  <DockPanel>
+    <ui:TitleBar Title="{Binding Title, Mode=OneWay}" DockPanel.Dock="Top" ShowMinimize="False" />
+    <DockPanel Margin="24,12,24,20" DockPanel.Dock="Bottom" LastChildFill="False">
+      <ui:Button MinWidth="110" Content="{l:Loc Common_Close}" DockPanel.Dock="Right" IsCancel="True" IsDefault="True" />
+    </DockPanel>
+    <TextBlock Margin="24,4,24,6" DockPanel.Dock="Top" Style="{StaticResource Body}" Text="{Binding Summary, Mode=OneTime}" />
+    <TextBlock Margin="24,0,24,6" DockPanel.Dock="Top" Style="{StaticResource Secondary}" Text="{Binding Notes, Mode=OneTime}" Visibility="{Binding Notes, Converter={StaticResource VisibleIf}, Mode=OneTime}" />
+    <DataGrid Margin="24,0" AutomationProperties.Name="{Binding Title, Mode=OneTime}" ItemsSource="{Binding Items, Mode=OneTime}" Style="{StaticResource Table}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Width="150" Binding="{Binding KindText}" Header="{l:Loc Compare_Kind}" SortMemberPath="Kind" />
+        <DataGridTextColumn Width="125" Binding="{Binding Address}" Header="{l:Loc Tools_Address}" SortMemberPath="SortKey" />
+        <DataGridTextColumn Width="150" Binding="{Binding HostName}" Header="{l:Loc Scan_HostName}" />
+        <DataGridTextColumn Width="145" Binding="{Binding Mac}" Header="{l:Loc Detail_Mac}" />
+        <DataGridTextColumn Width="*" MinWidth="260" Binding="{Binding Details}" Header="{l:Loc Device_Details}">
+          <DataGridTextColumn.ElementStyle>
+            <Style BasedOn="{StaticResource Body}" TargetType="TextBlock">
+              <Setter Property="Margin" Value="8,6" />
+            </Style>
+          </DataGridTextColumn.ElementStyle>
+        </DataGridTextColumn>
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</ui:FluentWindow>

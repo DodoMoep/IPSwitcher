@@ -67,6 +67,7 @@
         <ui:Button Appearance="Primary" Command="{Binding ApplyProfileCommand}" Content="{l:Loc Action_ApplyProfile}" />
         <ui:Button Command="{Binding EditCommand}" Content="{l:Loc Action_EditConfiguration}" />
         <ui:Button Command="{Binding EnableDhcpCommand}" Content="{l:Loc Action_EnableDhcp}" />
+        <ui:Button Command="{Binding ScanCommand}" Content="{l:Loc Scan_Network}" Icon="{ui:SymbolIcon Radar20}" />
         <ui:DropDownButton AutomationProperties.Name="{l:Loc Common_More}" Icon="{ui:SymbolIcon MoreHorizontal24}" ToolTip="{l:Loc Common_More}">
           <ui:DropDownButton.Flyout>
             <ContextMenu>

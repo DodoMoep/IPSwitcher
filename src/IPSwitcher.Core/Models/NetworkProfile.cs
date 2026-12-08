@@ -124,6 +124,9 @@ public sealed record NetworkProfile
 
     public ConfirmationMode Confirmation { get; init; }
 
+    /// <summary>Scan that is offered after the profile was applied. It may not exist any more.</summary>
+    public Guid? ScanProfileId { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset ModifiedAt { get; init; }

@@ -1,7 +1,9 @@
+using System.Globalization;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Diagnostics;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Net;
+using IPSwitcher.Core.Scanning;
 using IPSwitcher.Core.Validation;
 
 namespace IPSwitcher.App.Localization;
@@ -27,6 +29,31 @@ public static class Describe
         SetDnsRegistrationStep s => Loc.Get(s.Enabled ? "Step_RegistrationOn" : "Step_RegistrationOff"),
         _ => throw new NotSupportedException(step.GetType().Name),
     };
+
+    public static string Duration(TimeSpan time) => time.ToString(time.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
+
+    /// <summary>What a scan looks for.</summary>
+    public static string Methods(ScanOptions options)
+    {
+        const int maxPortsLength = 40;
+        var ports = options.Ports.Length > maxPortsLength ? $"{options.Ports[..maxPortsLength]}…" : options.Ports;
+        return string.Join(", ", new[]
+        {
+            options.UsesPing ? Loc.Of(DetectionMethod.Ping) : null,
+            options.UsesArp ? Loc.Of(DetectionMethod.Arp) : null,
+            options.ResolvesNames ? "DNS" : null,
+            options.UsesNetBios ? Loc.Of(DetectionMethod.NetBios) : null,
+            options.UsesMdns ? Loc.Of(DetectionMethod.Mdns) : null,
+            options.ChecksPorts ? $"{Loc.Of(DetectionMethod.Tcp)} {ports}" : null,
+        }.OfType<string>());
+    }
+
+    public static string Scan(ScanConfiguration configuration) => string.Join(" · ", new[]
+    {
+        configuration.Ranges.Length == 0 ? Loc.Get("ScanProfiles_Subnet") : configuration.Ranges,
+        configuration.Interface?.Name,
+        Methods(configuration.Options),
+    }.OfType<string>());
 
     public static string Issue(ValidationIssue issue) => Loc.Of(issue.Code);
 

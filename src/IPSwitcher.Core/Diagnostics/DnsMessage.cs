@@ -30,11 +30,11 @@ public static class DnsMessage
     }
 
     /// <exception cref="FormatException">The name is not valid.</exception>
-    public static byte[] EncodeQuestion(ushort id, string name, DnsRecordType type)
+    public static byte[] EncodeQuestion(ushort id, string name, DnsRecordType type, bool isMulticast = false)
     {
         var buffer = new List<byte>(64);
         AddUInt16(buffer, id);
-        AddUInt16(buffer, FlagRecursionDesired);
+        AddUInt16(buffer, isMulticast ? (ushort)0 : FlagRecursionDesired);
         AddUInt16(buffer, 1);
         AddUInt16(buffer, 0);
         AddUInt16(buffer, 0);
@@ -76,6 +76,25 @@ public static class DnsMessage
         }
     }
 
+    /// <summary>
+    /// Reads an answer to a multicast question. Any device may answer, and the useful details are often in the
+    /// additional records.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The message is malformed or not an answer.</exception>
+    public static IReadOnlyList<DnsRecord> DecodeMulticast(ReadOnlySpan<byte> message)
+    {
+        try
+        {
+            return (ReadUInt16(message, 2) & FlagResponse) != 0
+                ? ReadRecords(message, ReadUInt16(message, 6) + ReadUInt16(message, 8) + ReadUInt16(message, 10))
+                : throw new InvalidDataException("The message is not an answer.");
+        }
+        catch (Exception exception) when (exception is ArgumentOutOfRangeException or IndexOutOfRangeException)
+        {
+            throw new InvalidDataException("The answer is incomplete.", exception);
+        }
+    }
+
     private static DnsResponse DecodeUnchecked(ReadOnlySpan<byte> message, ushort expectedId)
     {
         var flags = ReadUInt16(message, 2);
@@ -84,8 +103,15 @@ public static class DnsMessage
             throw new InvalidDataException("The answer does not belong to the question.");
         }
 
+        var records = ReadRecords(message, ReadUInt16(message, 6));
+        var code = flags & 15;
+        return new DnsResponse(
+            code <= (int)DnsResponseCode.Refused ? (DnsResponseCode)code : DnsResponseCode.Other, (flags & FlagTruncated) != 0, records);
+    }
+
+    private static List<DnsRecord> ReadRecords(ReadOnlySpan<byte> message, int count)
+    {
         int questions = ReadUInt16(message, 4);
-        int answers = ReadUInt16(message, 6);
         var position = HeaderLength;
         for (var i = 0; i < questions; i++)
         {
@@ -93,9 +119,9 @@ public static class DnsMessage
             position += 4;
         }
 
-        var truncated = (flags & FlagTruncated) != 0;
+        var truncated = (ReadUInt16(message, 2) & FlagTruncated) != 0;
         var records = new List<DnsRecord>();
-        for (var i = 0; i < answers && !(truncated && position >= message.Length); i++)
+        for (var i = 0; i < count && !(truncated && position >= message.Length); i++)
         {
             var name = ReadName(message, ref position);
             var type = ReadUInt16(message, position);
@@ -111,8 +137,7 @@ public static class DnsMessage
             position += length;
         }
 
-        var code = flags & 15;
-        return new DnsResponse(code <= (int)DnsResponseCode.Refused ? (DnsResponseCode)code : DnsResponseCode.Other, truncated, records);
+        return records;
     }
 
     private static string GetTypeName(ushort type) =>
@@ -215,9 +240,14 @@ public static class DnsMessage
         return labels.Count == 0 ? "." : string.Join('.', labels);
     }
 
-    /// <summary>The data comes from a foreign server, so control characters must not reach the screen or clipboard.</summary>
+    /// <summary>
+    /// The data comes from a foreign server or device. Control characters must not reach the screen or clipboard, and
+    /// characters that change the direction of writing could make a name look like another one.
+    /// </summary>
     private static string ToText(ReadOnlySpan<byte> bytes) =>
-        string.Concat(Encoding.UTF8.GetString(bytes).Select(c => char.IsControl(c) ? '�' : c));
+        string.Concat(Encoding.UTF8.GetString(bytes).Select(c => char.IsControl(c) || IsDirectionMark(c) ? '\uFFFD' : c));
+
+    private static bool IsDirectionMark(char c) => c is '\u061C' or '\u200E' or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069');
 
     private static string ToAscii(string name)
     {

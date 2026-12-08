@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IPSwitcher.App.Localization;
 using IPSwitcher.Core.Diagnostics;
+using IPSwitcher.Core.Scanning;
 
 namespace IPSwitcher.App.ViewModels.Tools;
 
@@ -34,8 +35,7 @@ public sealed partial class PortTestViewModel(IProbe probe) : ObservableObject
 
     public string PortError => ParsedPort is null ? Loc.Get("Tools_InvalidPort") : string.Empty;
 
-    private int? ParsedPort =>
-        int.TryParse(Port.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is >= 1 and <= 65535 ? port : null;
+    private int? ParsedPort => PortList.TryParsePort(Port, out var port) ? port : null;
 
     private bool CanStart => !string.IsNullOrWhiteSpace(Host) && ParsedPort is not null;
 
@@ -52,7 +52,7 @@ public sealed partial class PortTestViewModel(IProbe probe) : ObservableObject
                 return;
             }
 
-            var outcome = await probe.TestPortAsync(target, port, TimeSpan.FromSeconds(Timeout), cancellationToken);
+            var outcome = await probe.TestPortAsync(target, port, null, TimeSpan.FromSeconds(Timeout), cancellationToken);
             Result = $"{target}, {port}: {Loc.Of(outcome.Status, outcome.Milliseconds.ToString("0.#", CultureInfo.CurrentCulture))}";
         }
         catch (OperationCanceledException)

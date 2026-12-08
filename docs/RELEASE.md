@@ -9,6 +9,12 @@
 
 ## Version veröffentlichen
 
+Nächste Version ist **1.1.0**, weil der IP-Scanner eine neue Funktion ist. Eine einmal veröffentlichte Nummer wird nie
+wiederverwendet. Vor der endgültigen Version empfiehlt sich eine Vorabversion `v1.1.0-rc.1`; sie übernimmt den Abschnitt
+„Unveröffentlicht“ aus dem Changelog, Schritt 2 entfällt dann.
+
+> Version 1.0.0-rc.1 startet nicht, wenn das helle oder dunkle Design fest gewählt ist. Abhilfe: 1.1.0 darüber installieren.
+
 1. Offene Freigabekriterien in [ROADMAP.md](../ROADMAP.md) prüfen.
 2. In [CHANGELOG.md](../CHANGELOG.md) den Abschnitt „Unveröffentlicht“ in `## [1.0.0] – JJJJ-MM-TT` umbenennen und darüber
    einen neuen leeren anlegen. Ohne eigenen Abschnitt bricht der Workflow ab.

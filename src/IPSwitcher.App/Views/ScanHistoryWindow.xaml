@@ -1,0 +1,53 @@
+<ui:FluentWindow
+  x:Class="IPSwitcher.App.Views.ScanHistoryWindow"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization"
+  Title="{l:Loc ScanHistory_Title}"
+  Width="1120"
+  Height="620"
+  MinWidth="620"
+  MinHeight="360"
+  ExtendsContentIntoTitleBar="True"
+  ShowInTaskbar="False"
+  WindowBackdropType="Mica">
+  <DockPanel>
+    <ui:TitleBar Title="{l:Loc ScanHistory_Title}" DockPanel.Dock="Top" ShowMinimize="False" />
+    <DockPanel Margin="24,12,24,20" DockPanel.Dock="Bottom" LastChildFill="False">
+      <ui:Button MinWidth="110" Content="{l:Loc Common_Close}" DockPanel.Dock="Right" IsCancel="True" />
+      <WrapPanel>
+        <WrapPanel.Resources>
+          <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="CommandParameter" Value="{Binding SelectedItems, ElementName=Scans}" />
+          </Style>
+        </WrapPanel.Resources>
+        <ui:Button Appearance="Primary" Command="{Binding ShowCommand}" Content="{l:Loc ScanHistory_Show}" />
+        <ui:Button Command="{Binding RepeatCommand}" Content="{l:Loc ScanHistory_Repeat}" />
+        <ui:Button Command="{Binding CompareCommand}" Content="{l:Loc ScanHistory_Compare}" ToolTip="{l:Loc ScanHistory_CompareHint}" ToolTipService.ShowOnDisabled="True" />
+        <ui:Button Command="{Binding DeleteCommand}" Content="{l:Loc Common_Delete}" />
+      </WrapPanel>
+    </DockPanel>
+    <ui:TextBox
+      Margin="24,4,24,8"
+      AutomationProperties.Name="{l:Loc Tools_Search}"
+      DockPanel.Dock="Top"
+      Icon="{ui:SymbolIcon Search24}"
+      PlaceholderText="{l:Loc Tools_Search}"
+      Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+    <TextBlock Margin="24,0,24,8" DockPanel.Dock="Top" Style="{StaticResource Secondary}" Text="{Binding EmptyText}" Visibility="{Binding EmptyText, Converter={StaticResource VisibleIf}}" />
+    <DataGrid x:Name="Scans" Margin="24,0" AutomationProperties.Name="{l:Loc ScanHistory_Title}" ItemsSource="{Binding Items}" MouseDoubleClick="OnDoubleClick" Style="{StaticResource Table}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Width="130" Binding="{Binding StartedText}" Header="{l:Loc ScanHistory_Started}" SortDirection="Descending" SortMemberPath="StartedAt" />
+        <DataGridTextColumn Width="170" Binding="{Binding Ranges}" Header="{l:Loc Scan_Ranges}" />
+        <DataGridTextColumn Width="90" Binding="{Binding FoundCount}" Header="{l:Loc ScanHistory_Found}" />
+        <DataGridTextColumn Width="130" Binding="{Binding ProfileName}" Header="{l:Loc ScanProfiles_Label}" />
+        <DataGridTextColumn Width="145" Binding="{Binding InterfaceName}" Header="{l:Loc Apply_Interface}" />
+        <DataGridTextColumn Width="170" Binding="{Binding Methods}" Header="{l:Loc ScanHistory_Methods}" />
+        <DataGridTextColumn Width="80" Binding="{Binding DurationText}" Header="{l:Loc ScanHistory_Duration}" SortMemberPath="Duration" />
+        <DataGridTextColumn Width="140" Binding="{Binding StatusText}" Header="{l:Loc Detail_Status}" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</ui:FluentWindow>

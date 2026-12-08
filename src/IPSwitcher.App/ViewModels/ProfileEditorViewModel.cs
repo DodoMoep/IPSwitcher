@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using IPSwitcher.App.Localization;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Net;
+using IPSwitcher.Core.Scanning;
 using IPSwitcher.Core.Validation;
 
 namespace IPSwitcher.App.ViewModels;
@@ -88,7 +89,7 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     private readonly bool _initialized;
     private bool _edited;
 
-    private ProfileEditorViewModel(NetworkProfile profile, string title, string acceptText, bool isProfile, IReadOnlyList<NetworkAdapterInfo> adapters, IReadOnlyList<ProfileCategory> categories)
+    private ProfileEditorViewModel(NetworkProfile profile, string title, string acceptText, bool isProfile, IReadOnlyList<NetworkAdapterInfo> adapters, IReadOnlyList<ProfileCategory> categories, IReadOnlyList<ScanProfile> scanProfiles)
     {
         _original = profile;
         Title = title;
@@ -106,6 +107,8 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
             .. categories.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).Select(c => new Option<Guid?>(c.Id, c.Name)),
         ];
         Category = CategoryOptions.FirstOrDefault(o => o.Value == profile.CategoryId) ?? CategoryOptions[0];
+        ScanProfiles = [new(null, Loc.Get("Common_None")), .. scanProfiles.Select(p => new Option<Guid?>(p.Id, p.Name))];
+        ScanProfile = ScanProfiles.FirstOrDefault(o => o.Value == profile.ScanProfileId) ?? ScanProfiles[0];
         Color = Colors.First(o => o.Value == profile.Color);
         Icon = Icons.First(o => o.Value == profile.Icon);
         IsFavorite = profile.IsFavorite;
@@ -184,6 +187,8 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
 
     public IReadOnlyList<Option<Guid?>> CategoryOptions { get; }
 
+    public IReadOnlyList<Option<Guid?>> ScanProfiles { get; }
+
     public IReadOnlyList<Option<DnsMode>> DnsModes { get; } = Options.Of<DnsMode>();
 
     public IReadOnlyList<Option<MetricMode>> MetricModes { get; } = Options.Of<MetricMode>();
@@ -216,6 +221,10 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
 
     [ObservableProperty]
     public partial Option<Guid?> Category { get; set; }
+
+    /// <summary>Scan that is offered after the profile was applied.</summary>
+    [ObservableProperty]
+    public partial Option<Guid?> ScanProfile { get; set; }
 
     [ObservableProperty]
     public partial ColorOption Color { get; set; }
@@ -314,12 +323,16 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     public partial bool CanAccept { get; private set; }
 
     public static ProfileEditorViewModel ForProfile(
-        NetworkProfile profile, bool isNew, IReadOnlyList<NetworkAdapterInfo> adapters, IReadOnlyList<ProfileCategory>? categories = null) =>
-        new(profile, Loc.Get(isNew ? "Editor_NewTitle" : "Editor_EditTitle"), Loc.Get("Common_Save"), isProfile: true, adapters, categories ?? []);
+        NetworkProfile profile,
+        bool isNew,
+        IReadOnlyList<NetworkAdapterInfo> adapters,
+        IReadOnlyList<ProfileCategory>? categories = null,
+        IReadOnlyList<ScanProfile>? scanProfiles = null) =>
+        new(profile, Loc.Get(isNew ? "Editor_NewTitle" : "Editor_EditTitle"), Loc.Get("Common_Save"), isProfile: true, adapters, categories ?? [], scanProfiles ?? []);
 
     /// <param name="current">The present configuration in the form of a profile.</param>
     public static ProfileEditorViewModel ForAdapter(NetworkProfile current) =>
-        new(current, Loc.Format("Editor_DirectTitle", current.PreferredInterface?.Name), Loc.Get("Editor_Continue"), isProfile: false, [], []);
+        new(current, Loc.Format("Editor_DirectTitle", current.PreferredInterface?.Name), Loc.Get("Editor_Continue"), isProfile: false, [], [], []);
 
     /// <summary>Starting point for new profiles: a static address is what most profiles are for.</summary>
     public static NetworkProfile CreateTemplate() => new() { Ipv4 = new Ipv4Settings { Mode = Ipv4Mode.Static } };
@@ -331,6 +344,7 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         Description = Description.Trim(),
         PreferredInterface = Preferred.Value,
         CategoryId = Category.Value,
+        ScanProfileId = ScanProfile.Value,
         Color = Color.Value,
         Icon = Icon.Value,
         IsFavorite = IsFavorite,

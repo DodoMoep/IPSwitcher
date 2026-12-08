@@ -60,11 +60,11 @@ public class DiagnosticsTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        Assert.Equal(PortStatus.Open, (await _probe.TestPortAsync(IPAddress.Loopback, port, _timeout, Cancel)).Status);
+        Assert.Equal(PortStatus.Open, (await _probe.TestPortAsync(IPAddress.Loopback, port, null, _timeout, Cancel)).Status);
         listener.Stop();
 
         // Must not be mistaken for a timeout, even with a limit of one second.
-        var refused = await _probe.TestPortAsync(IPAddress.Loopback, port, TimeSpan.FromSeconds(1), Cancel);
+        var refused = await _probe.TestPortAsync(IPAddress.Loopback, port, IPAddress.Loopback, TimeSpan.FromSeconds(1), Cancel);
         Assert.Equal(PortStatus.Refused, refused.Status);
     }
 
@@ -122,7 +122,7 @@ public class DiagnosticsTests
             },
             Cancel);
 
-        var response = await new DnsClient().QueryAsync(endPoint, "ab.de", DnsRecordType.A, _timeout, Cancel);
+        var response = await new DnsClient().QueryAsync(endPoint, "ab.de", DnsRecordType.A, _timeout, IPAddress.Loopback, Cancel);
         await server;
         Assert.Equal(DnsResponseCode.NameDoesNotExist, response.Code);
     }
@@ -132,7 +132,7 @@ public class DiagnosticsTests
     {
         using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         await Assert.ThrowsAsync<TimeoutException>(() => new DnsClient().QueryAsync(
-            (IPEndPoint)udp.Client.LocalEndPoint!, "ab.de", DnsRecordType.A, TimeSpan.FromMilliseconds(200), Cancel));
+            (IPEndPoint)udp.Client.LocalEndPoint!, "ab.de", DnsRecordType.A, TimeSpan.FromMilliseconds(200), null, Cancel));
     }
 
     /// <summary>Windows reserves ranges of ports per protocol, so a port that is free for one may be refused for the other.</summary>
@@ -180,6 +180,8 @@ public class DiagnosticsTests
 
         public Task<string?> GetNameAsync(IPAddress address, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<PortOutcome> TestPortAsync(IPAddress target, int port, TimeSpan timeout, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<string?> GetMacAddressAsync(IPAddress target, IPAddress source, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<PortOutcome> TestPortAsync(IPAddress target, int port, IPAddress? source, TimeSpan timeout, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

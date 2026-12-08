@@ -35,9 +35,11 @@ public sealed record DnsResponse(DnsResponseCode Code, bool IsTruncated, IReadOn
 
 public interface IDnsClient
 {
+    /// <param name="source">Local address to send from, or null to let Windows choose. Must have the family of the server.</param>
     /// <exception cref="TimeoutException">The server did not answer.</exception>
     /// <exception cref="IOException">The server could not be reached or sent an invalid answer.</exception>
-    Task<DnsResponse> QueryAsync(IPEndPoint server, string name, DnsRecordType type, TimeSpan timeout, CancellationToken cancellationToken);
+    Task<DnsResponse> QueryAsync(
+        IPEndPoint server, string name, DnsRecordType type, TimeSpan timeout, IPAddress? source, CancellationToken cancellationToken);
 
     /// <summary>Empties the cache of the Windows DNS client.</summary>
     Task FlushCacheAsync();

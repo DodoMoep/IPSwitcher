@@ -26,6 +26,9 @@ public enum PortStatus
     /// <summary>No answer, typically because of a firewall.</summary>
     TimedOut,
     Unreachable,
+
+    /// <summary>Windows could not try to connect.</summary>
+    Failed,
 }
 
 public sealed record PortOutcome(PortStatus Status, double Milliseconds);
@@ -49,5 +52,10 @@ public interface IProbe
     /// <param name="source">Local IPv4 address to send from, or null to let Windows choose.</param>
     Task<PingOutcome> PingAsync(IPAddress target, IPAddress? source, int hopLimit, TimeSpan timeout, CancellationToken cancellationToken);
 
-    Task<PortOutcome> TestPortAsync(IPAddress target, int port, TimeSpan timeout, CancellationToken cancellationToken);
+    /// <summary>Asks for the MAC address of a device in the subnet of the source address.</summary>
+    /// <returns>Null if nobody answered.</returns>
+    Task<string?> GetMacAddressAsync(IPAddress target, IPAddress source, CancellationToken cancellationToken);
+
+    /// <param name="source">Local address to connect from, or null to let Windows choose. Must have the family of the target.</param>
+    Task<PortOutcome> TestPortAsync(IPAddress target, int port, IPAddress? source, TimeSpan timeout, CancellationToken cancellationToken);
 }

@@ -11,12 +11,14 @@ public sealed partial class InterfacesViewModel : ObservableObject
     private readonly INetworkMonitor _monitor;
     private readonly SettingsService _settings;
     private readonly AdapterActions _actions;
+    private readonly ScannerActions _scanner;
 
-    public InterfacesViewModel(INetworkMonitor monitor, SettingsService settings, AdapterActions actions, IUserInterface ui)
+    public InterfacesViewModel(INetworkMonitor monitor, SettingsService settings, AdapterActions actions, ScannerActions scanner, IUserInterface ui)
     {
         _monitor = monitor;
         _settings = settings;
         _actions = actions;
+        _scanner = scanner;
         monitor.Changed += (_, _) => ui.Post(Update);
         settings.Changed += (_, _) => ui.Post(OnSettingsChanged);
         Update();
@@ -28,7 +30,7 @@ public sealed partial class InterfacesViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     [NotifyCanExecuteChangedFor(nameof(ApplyProfileCommand), nameof(EditCommand), nameof(EnableDhcpCommand), nameof(SaveAsProfileCommand))]
-    [NotifyCanExecuteChangedFor(nameof(RenewLeaseCommand), nameof(EnableCommand), nameof(DisableCommand), nameof(RenameCommand), nameof(CopyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RenewLeaseCommand), nameof(EnableCommand), nameof(DisableCommand), nameof(RenameCommand), nameof(CopyCommand), nameof(ScanCommand))]
     public partial AdapterItem? Selected { get; set; }
 
     public bool HasSelection => Selected is not null;
@@ -50,6 +52,8 @@ public sealed partial class InterfacesViewModel : ObservableObject
     private bool CanEnableDhcp => Selected?.CanEnableDhcp == true;
 
     private bool CanRenew => Selected is { IsConnected: true, UsesDhcp: true };
+
+    private bool CanScan => Selected is { IsConnected: true, Adapter.Ipv4Addresses.Count: > 0 };
 
     private bool CanEnable => Selected?.CanEnable == true;
 
@@ -97,6 +101,10 @@ public sealed partial class InterfacesViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void Copy() => _actions.CopyConfiguration(Selected!);
+
+    /// <summary>Opens the scanner for the network of the interface.</summary>
+    [RelayCommand(CanExecute = nameof(CanScan))]
+    private Task ScanAsync() => _scanner.OpenAsync(Selected!.Adapter);
 
     [RelayCommand(CanExecute = nameof(CanRenew))]
     private Task RenewLeaseAsync() => _actions.RenewLeaseAsync(Selected!);

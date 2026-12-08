@@ -19,13 +19,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IUserInterface _ui;
     private readonly AppLanguage _initialLanguage;
 
-    public SettingsViewModel(SettingsService settings, AppPaths paths, AutoStart autoStart, TransferActions transfer, IUserInterface ui)
+    public SettingsViewModel(SettingsService settings, AppPaths paths, AutoStart autoStart, TransferActions transfer, ScannerSettingsViewModel scanner, IUserInterface ui)
     {
         _settings = settings;
         _paths = paths;
         _autoStart = autoStart;
         _transfer = transfer;
         _ui = ui;
+        Scanner = scanner;
         _initialLanguage = settings.Current.Language;
 
         // Restoring a complete backup replaces the settings from outside.
@@ -37,6 +38,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<Option<AppLanguage>> Languages { get; } = Options.Of<AppLanguage>();
 
     public IReadOnlyList<Option<int>> Durations { get; private set; } = CreateDurations(30);
+
+    public ScannerSettingsViewModel Scanner { get; }
 
     public string DataFolder => _paths.Root;
 

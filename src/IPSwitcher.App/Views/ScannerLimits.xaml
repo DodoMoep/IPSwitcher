@@ -1,0 +1,66 @@
+<UserControl
+  x:Class="IPSwitcher.App.Views.ScannerLimits"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization">
+  <StackPanel>
+    <WrapPanel IsEnabled="{Binding IsIdle}">
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_PingTimeout}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_PingTimeout}" DisplayMemberPath="Text" ItemsSource="{Binding PingTimeouts}" SelectedValue="{Binding PingTimeout}" SelectedValuePath="Value" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_PingAttempts}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_PingAttempts}" DisplayMemberPath="Text" ItemsSource="{Binding AttemptCounts}" SelectedValue="{Binding PingAttempts}" SelectedValuePath="Value" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_DnsTimeout}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_DnsTimeout}" DisplayMemberPath="Text" ItemsSource="{Binding DnsTimeouts}" SelectedValue="{Binding DnsTimeout}" SelectedValuePath="Value" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Editor_DnsServer}" />
+        <ui:TextBox Width="210" AutomationProperties.Name="{l:Loc Editor_DnsServer}" PlaceholderText="{l:Loc Scan_DnsAutomatic}" Text="{Binding DnsServer, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock MaxWidth="210" Style="{StaticResource Issue}" Text="{Binding DnsError}" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_Parallelism}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_Parallelism}" DisplayMemberPath="Text" ItemsSource="{Binding ParallelismValues}" SelectedValue="{Binding Parallelism}" SelectedValuePath="Value" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_Rate}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_Rate}" DisplayMemberPath="Text" ItemsSource="{Binding Rates}" SelectedValue="{Binding AddressesPerSecond}" SelectedValuePath="Value" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_Threshold}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_Threshold}" DisplayMemberPath="Text" ItemsSource="{Binding Thresholds}" SelectedValue="{Binding WarningThreshold}" SelectedValuePath="Value" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_Limit}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_Limit}" DisplayMemberPath="Text" ItemsSource="{Binding Limits}" SelectedValue="{Binding MaxAddresses}" SelectedValuePath="Value" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_PortTimeout}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_PortTimeout}" DisplayMemberPath="Text" ItemsSource="{Binding PortTimeouts}" SelectedValue="{Binding PortTimeout}" SelectedValuePath="Value" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_PortParallelism}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_PortParallelism}" DisplayMemberPath="Text" ItemsSource="{Binding PortParallelismValues}" SelectedValue="{Binding PortParallelism}" SelectedValuePath="Value" />
+      </StackPanel>
+      <StackPanel Style="{StaticResource Field}">
+        <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_PortRate}" />
+        <ComboBox Width="150" AutomationProperties.Name="{l:Loc Scan_PortRate}" DisplayMemberPath="Text" ItemsSource="{Binding PortRates}" SelectedValue="{Binding PortsPerSecond}" SelectedValuePath="Value" />
+      </StackPanel>
+    </WrapPanel>
+    <CheckBox Margin="0,0,0,6" Content="{l:Loc Scan_ChecksSilent}" IsChecked="{Binding ChecksSilentAddresses}" IsEnabled="{Binding IsIdle}" />
+    <StackPanel DataContext="{Binding Vendor}">
+      <TextBlock Margin="0,4,0,2" Style="{StaticResource ItemTitle}" Text="{l:Loc Vendor_Title}" />
+      <TextBlock Style="{StaticResource Secondary}" Text="{Binding Status}" />
+      <WrapPanel Margin="0,8,0,0">
+        <ui:Button Margin="0,0,8,0" Command="{Binding DownloadCommand}" Content="{l:Loc Vendor_Download}" Icon="{ui:SymbolIcon ArrowDownload24}" />
+        <ui:Button Margin="0,0,16,0" Command="{Binding ImportCommand}" Content="{l:Loc Vendor_Import}" />
+        <CheckBox Content="{l:Loc Vendor_Automatic}" IsChecked="{Binding UpdatesAutomatically}" />
+      </WrapPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace IPSwitcher.IntegrationTests;
 
 /// <summary>Changes a real interface and restores it afterwards. Skipped unless <see cref="ChangeGuard"/> permits it.</summary>
+[Collection(ChangeGuard.Collection)]
 public sealed class WriterTests : IAsyncLifetime
 {
     private static readonly InterfaceTarget _static = new()

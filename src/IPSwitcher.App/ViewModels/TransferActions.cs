@@ -10,7 +10,7 @@ namespace IPSwitcher.App.ViewModels;
 
 /// <summary>Import, export and complete backup, including the choice of files and the messages around them.</summary>
 public sealed class TransferActions(
-    TransferService transfer, ProfileService profiles, CategoryService categories, SettingsService settings, IPackageFile files, AppPaths paths, IUserInterface ui)
+    TransferService transfer, ProfileService profiles, CategoryService categories, ScannerStorage scanner, SettingsService settings, IPackageFile files, AppPaths paths, IUserInterface ui)
 {
     public Task ExportAsync(NetworkProfile profile) => WriteAsync(transfer.Export([profile]), profile.Name);
 
@@ -41,7 +41,27 @@ public sealed class TransferActions(
         }
     }
 
-    public Task BackUpAllAsync() => WriteAsync(transfer.ExportAll(settings.Current), Loc.Get("Transfer_BackupFile"));
+    public Task ExportPortProfilesAsync() => WriteAsync(
+        new ExportPackage { Kind = ExportPackage.ExpectedKind, ExportedAt = DateTimeOffset.UtcNow, PortProfiles = scanner.PortProfiles.Own }, Loc.Get("Ports_File"));
+
+    public async Task ImportPortProfilesAsync()
+    {
+        if (await ReadAsync() is not { } package)
+        {
+            return;
+        }
+
+        if (package.PortProfiles.Count == 0)
+        {
+            await ui.ShowErrorAsync(Loc.Get("Error_Title"), Loc.Get("Ports_NoneInFile"));
+            return;
+        }
+
+        var (added, skipped) = await scanner.PortProfiles.ImportAsync(package.PortProfiles);
+        ui.NotifySuccess(Loc.Format("Ports_Imported", added, skipped));
+    }
+
+    public Task BackUpAllAsync() => WriteAsync(CreateBackup(), Loc.Get("Transfer_BackupFile"));
 
     public async Task RestoreAllAsync()
     {
@@ -65,11 +85,30 @@ public sealed class TransferActions(
         }
 
         // Keeps a way back, because everything is about to be replaced.
-        await files.WriteAsync(Path.Combine(paths.Root, $"before-restore-{DateTime.Now:yyyyMMdd-HHmmss}.json"), transfer.ExportAll(settings.Current));
+        await files.WriteAsync(Path.Combine(paths.Root, $"before-restore-{DateTime.Now:yyyyMMdd-HHmmss}.json"), CreateBackup());
         await transfer.RestoreAllAsync(package);
         await settings.UpdateAsync(_ => restoredSettings);
+
+        // Backups of earlier versions know nothing about the scanner, so its data stays.
+        if (package.ScannerSettings is { } scannerSettings)
+        {
+            await scanner.PortProfiles.RestoreAsync(package.PortProfiles);
+            await scanner.ScanProfiles.RestoreAsync(package.ScanProfiles);
+            await scanner.Notes.RestoreAsync(package.DeviceNotes);
+            await scanner.Settings.ReplaceAsync(scannerSettings);
+        }
+
         ui.NotifySuccess(Loc.Get("Transfer_Restored"));
     }
+
+    /// <summary>Everything except history, logs and data that can be downloaded again.</summary>
+    private ExportPackage CreateBackup() => transfer.ExportAll(settings.Current) with
+    {
+        PortProfiles = scanner.PortProfiles.Own,
+        ScanProfiles = scanner.ScanProfiles.Profiles,
+        DeviceNotes = scanner.Notes.Notes,
+        ScannerSettings = scanner.Settings.Current,
+    };
 
     private async Task WriteAsync(ExportPackage package, string suggestedName)
     {
@@ -77,7 +116,7 @@ public sealed class TransferActions(
         if (ui.ChooseFileToSave($"{name}.json") is { } path)
         {
             await files.WriteAsync(path, package);
-            ui.NotifySuccess(Loc.Format("Transfer_Exported", package.Profiles.Count));
+            ui.NotifySuccess(Loc.Format("Transfer_Exported", package.Profiles.Count + package.PortProfiles.Count + package.ScanProfiles.Count));
         }
     }
 

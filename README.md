@@ -23,6 +23,7 @@ Die Anwendung arbeitet vollständig lokal, ohne Konto, Cloud oder Telemetrie.
 - Verlauf aller Änderungen, frühere Konfigurationen wiederherstellen
 - Import und Export von Profilen, vollständige Sicherung der Anwendungsdaten
 - Netzwerktools: Ping, DNS-Lookup, Port-Test, Traceroute, Subnetzrechner, Routing- und ARP-Tabelle
+- IP-Scanner: Geräte mit Namen, Hersteller, offenen Ports und Diensten finden, Scans vergleichen und exportieren
 - Schnellzugriff über den Infobereich, optional Start mit Windows
 - Installer oder portable Version, optionale Suche nach Updates
 - Interface aktivieren, deaktivieren, umbenennen, DHCP-Lease erneuern
@@ -46,10 +47,13 @@ Beim Deinstallieren bleiben Profile und Einstellungen unter `%LOCALAPPDATA%\IPSw
 2. **Anwenden:** Profil und Interface wählen, Änderungen prüfen, „Anwenden“. Windows fragt nach Administratorrechten.
 3. **Zurück:** „DHCP aktivieren“ oder unter „Verlauf“ den vorherigen Zustand wiederherstellen.
 
+**Netz scannen:** „Netzwerkinterfaces“ → „Netz scannen“ oder die Seite „IP-Scanner“. Scannen Sie nur Netze, für die Sie eine
+Berechtigung haben. Für Herstellernamen laden Sie einmalig die Listen der IEEE herunter („Optionen und Herstellerdaten“).
+
 Im Feld für Präfix oder Maske sind `24`, `/24` und `255.255.255.0` möglich. `192.168.1.10/24` lässt sich direkt in das
 Adressfeld einfügen.
 
-Profile, Sicherungen und Protokolle liegen unter `%LOCALAPPDATA%\IPSwitcher\`, bei der portablen Version im Ordner `data`.
+Profile, Sicherungen, Scans und Protokolle liegen unter `%LOCALAPPDATA%\IPSwitcher\`, bei der portablen Version im Ordner `data`.
 
 ## Aus dem Quellcode starten
 
@@ -72,6 +76,8 @@ Wie die Pakete gebaut und veröffentlicht werden, steht in [docs/RELEASE.md](doc
 - [docs/SECURITY.md](docs/SECURITY.md): Sicherheitskonzept
 - [docs/RECOVERY.md](docs/RECOVERY.md): Sicherung und Wiederherstellung
 - [docs/UI_DESIGN.md](docs/UI_DESIGN.md): Oberfläche
+- [docs/IP_SCANNER.md](docs/IP_SCANNER.md): IP-Scanner, dazu [Verfahren](docs/SCAN_METHODS.md),
+  [Portprofile](docs/PORT_SCAN_PROFILES.md), [Verlauf und Export](docs/SCAN_HISTORY.md) und [Grenzen](docs/SCANNER_LIMITATIONS.md)
 - [docs/RELEASE.md](docs/RELEASE.md): Pakete bauen und veröffentlichen
 - [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) · [AGENTS.md](AGENTS.md)
 

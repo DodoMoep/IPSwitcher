@@ -1,0 +1,75 @@
+<ui:FluentWindow
+  x:Class="IPSwitcher.App.Views.PortProfilesWindow"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization"
+  Title="{l:Loc Ports_Title}"
+  Width="620"
+  Height="600"
+  MinWidth="480"
+  MinHeight="320"
+  ExtendsContentIntoTitleBar="True"
+  ShowInTaskbar="False"
+  WindowBackdropType="Mica">
+  <DockPanel>
+    <ui:TitleBar Title="{l:Loc Ports_Title}" DockPanel.Dock="Top" ShowMaximize="False" ShowMinimize="False" />
+    <DockPanel Margin="24,12,24,20" DockPanel.Dock="Bottom" LastChildFill="False">
+      <ui:Button MinWidth="110" Content="{l:Loc Common_Close}" DockPanel.Dock="Right" IsCancel="True" />
+    </DockPanel>
+    <WrapPanel Margin="24,4,24,8" DockPanel.Dock="Top">
+      <ui:Button Margin="0,0,8,0" Appearance="Primary" Command="{Binding NewCommand}" Content="{l:Loc Ports_New}" Icon="{ui:SymbolIcon Add24}" />
+      <ui:Button Margin="0,0,8,0" Command="{Binding ImportCommand}" Content="{l:Loc Common_Import}" />
+      <ui:Button Command="{Binding ExportCommand}" Content="{l:Loc Common_Export}" />
+    </WrapPanel>
+    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+      <ItemsControl Margin="24,0" Focusable="False" ItemsSource="{Binding Profiles}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <ui:Card Margin="0,0,0,6">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                  <StackPanel.Resources>
+                    <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+                      <Setter Property="Margin" Value="6,0,0,0" />
+                      <Setter Property="CommandParameter" Value="{Binding}" />
+                      <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                  </StackPanel.Resources>
+                  <ui:Button
+                    AutomationProperties.Name="{Binding FavoriteText}"
+                    Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    ToolTip="{Binding FavoriteText}"
+                    Visibility="{Binding IsOwn, Converter={StaticResource VisibleIf}}">
+                    <ui:SymbolIcon Filled="{Binding IsFavorite}" Symbol="Star24" />
+                  </ui:Button>
+                  <ui:Button
+                    AutomationProperties.Name="{l:Loc Common_Edit}"
+                    Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Icon="{ui:SymbolIcon Edit24}"
+                    ToolTip="{l:Loc Common_Edit}"
+                    Visibility="{Binding IsOwn, Converter={StaticResource VisibleIf}}" />
+                  <ui:Button
+                    AutomationProperties.Name="{l:Loc Common_Duplicate}"
+                    Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Icon="{ui:SymbolIcon Copy24}"
+                    ToolTip="{l:Loc Common_Duplicate}" />
+                  <ui:Button
+                    AutomationProperties.Name="{l:Loc Common_Delete}"
+                    Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Icon="{ui:SymbolIcon Delete24}"
+                    ToolTip="{l:Loc Common_Delete}"
+                    Visibility="{Binding IsOwn, Converter={StaticResource VisibleIf}}" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Style="{StaticResource ItemTitle}" Text="{Binding Name}" />
+                  <TextBlock Style="{StaticResource Secondary}" Text="{Binding Ports}" />
+                </StackPanel>
+              </DockPanel>
+            </ui:Card>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</ui:FluentWindow>

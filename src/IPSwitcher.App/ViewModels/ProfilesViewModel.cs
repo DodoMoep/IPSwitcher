@@ -6,6 +6,7 @@ using IPSwitcher.Core.Abstractions;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Profiles;
+using IPSwitcher.Core.Scanning;
 
 namespace IPSwitcher.App.ViewModels;
 
@@ -22,19 +23,30 @@ public sealed partial class ProfilesViewModel : ObservableObject
 
     private readonly ProfileService _profiles;
     private readonly CategoryService _categories;
+    private readonly ScanProfileService _scanProfiles;
     private readonly INetworkMonitor _monitor;
     private readonly SettingsService _settings;
     private readonly TransferActions _transfer;
+    private readonly ScannerActions _scanner;
     private readonly IUserInterface _ui;
 
     public ProfilesViewModel(
-        ProfileService profiles, CategoryService categories, INetworkMonitor monitor, SettingsService settings, TransferActions transfer, IUserInterface ui)
+        ProfileService profiles,
+        CategoryService categories,
+        ScanProfileService scanProfiles,
+        INetworkMonitor monitor,
+        SettingsService settings,
+        TransferActions transfer,
+        ScannerActions scanner,
+        IUserInterface ui)
     {
         _profiles = profiles;
         _categories = categories;
+        _scanProfiles = scanProfiles;
         _monitor = monitor;
         _settings = settings;
         _transfer = transfer;
+        _scanner = scanner;
         _ui = ui;
         Sort = settings.Current.ProfileSort;
         profiles.Changed += (_, _) => ui.Post(Update);
@@ -134,6 +146,10 @@ public sealed partial class ProfilesViewModel : ObservableObject
     [RelayCommand]
     private void Apply(ProfileItem item) => _ui.ShowApply(ChangeRequest.ForProfile(item.Profile), null);
 
+    /// <summary>Opens the scanner for the network of the profile.</summary>
+    [RelayCommand]
+    private Task ScanAsync(ProfileItem item) => _scanner.OpenAsync(item.Profile);
+
     [RelayCommand]
     private Task ExportProfileAsync(ProfileItem item) => _transfer.ExportAsync(item.Profile);
 
@@ -154,7 +170,7 @@ public sealed partial class ProfilesViewModel : ObservableObject
 
     private async Task EditAsync(NetworkProfile profile, bool isNew)
     {
-        var editor = ProfileEditorViewModel.ForProfile(profile, isNew, _monitor.Adapters, _categories.Categories);
+        var editor = ProfileEditorViewModel.ForProfile(profile, isNew, _monitor.Adapters, _categories.Categories, _scanProfiles.Profiles);
         if (_ui.ShowEditor(editor))
         {
             await _profiles.SaveAsync(editor.ToProfile());

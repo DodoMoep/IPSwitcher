@@ -4,12 +4,14 @@ using IPSwitcher.Core.Abstractions;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Profiles;
+using IPSwitcher.Core.Scanning;
 using IPSwitcher.Core.Validation;
 
 namespace IPSwitcher.App.ViewModels;
 
 /// <summary>Actions on an adapter that are offered in several places.</summary>
-public sealed class AdapterActions(ChangeService changes, ProfileService profiles, CategoryService categories, INetworkMonitor monitor, IUserInterface ui)
+public sealed class AdapterActions(
+    ChangeService changes, ProfileService profiles, CategoryService categories, ScanProfileService scanProfiles, INetworkMonitor monitor, IUserInterface ui)
 {
     public void ApplyProfile(AdapterItem item) => ui.ShowApply(null, item.Adapter.Id);
 
@@ -49,7 +51,7 @@ public sealed class AdapterActions(ChangeService changes, ProfileService profile
             return;
         }
 
-        var editor = ProfileEditorViewModel.ForProfile(profiles.CreateFrom(configuration), isNew: true, monitor.Adapters, categories.Categories);
+        var editor = ProfileEditorViewModel.ForProfile(profiles.CreateFrom(configuration), isNew: true, monitor.Adapters, categories.Categories, scanProfiles.Profiles);
         if (ui.ShowEditor(editor))
         {
             await profiles.SaveAsync(editor.ToProfile());

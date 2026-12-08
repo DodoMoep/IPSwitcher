@@ -8,6 +8,9 @@ namespace IPSwitcher.IntegrationTests;
 /// </summary>
 internal static class ChangeGuard
 {
+    /// <summary>Tests that change the interface or depend on it must not run at the same time.</summary>
+    public const string Collection = "Interface";
+
     public static Guid GetInterfaceOrSkip()
     {
         Assert.SkipUnless(

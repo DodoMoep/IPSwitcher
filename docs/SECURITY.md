@@ -6,8 +6,9 @@
 - Nur `IPSwitcher.ElevatedHelper.exe` verlangt Administratorrechte, jeweils für **eine** Operation.
 - Der Helper kennt eine feste Liste typisierter Operationen. Er startet keine Prozesse, führt keine Skripte aus
   und nimmt keine Befehle, Pfade oder Klassennamen entgegen.
-- Keine Telemetrie. Netzwerkverbindungen entstehen nur durch die Werkzeuge und die Update-Suche. Die automatische
-  Suche ist ausgeschaltet, bis der Benutzer sie einschaltet.
+- Keine Telemetrie. Netzwerkverbindungen entstehen nur durch die Werkzeuge, den IP-Scanner, den Download der
+  Herstellerdaten und die Update-Suche. Automatische Downloads und die automatische Suche sind ausgeschaltet, bis der
+  Benutzer sie einschaltet.
 
 ## Operationen des Helpers
 
@@ -51,6 +52,13 @@ eine Nachricht an.
 | Erhöhter Schreibzugriff auf Benutzerverzeichnisse | Der Helper schreibt keine Dateien. In der Registrierung ändert er nur `EnableDHCP` des gewählten Interfaces; der Pfad entsteht aus der GUID |
 | Manipulierte Importdatei | Reine Daten mit fester Kennung und Größenlimit; jedes Profil wird wie eine Eingabe geprüft, ungültige werden ausgelassen |
 | Manipulierte DNS-Antwort | Längen und Verweise werden geprüft, Steuerzeichen ersetzt; Antworten anderer Absender verwirft Windows |
+| Scan über das falsche Interface | Ping, ARP, TCP, NetBIOS, mDNS und DNS an IPv4-Server sind an die Quelladresse gebunden. Ändert sich das Interface, endet der Scan |
+| Überlastung eines Netzes durch Scans | Grenzen für Parallelität, Rate und Anzahl; Rückfrage bei großen Bereichen und fremden Netzen |
+| Manipulierte Antworten gescannter Geräte | Längen und Verweise werden geprüft, Steuer- und Richtungszeichen ersetzt, die Datenmenge ist begrenzt |
+| Einschleusen von Befehlen über das Kontextmenü | Feste Windows-Programme; übergeben werden nur IP-Adresse, Portnummer und ein geprüfter Benutzername, nie ein Name vom Gerät |
+| Formeln oder Skripte in exportierten Scans | CSV-Zellen können keine Formel sein, HTML wird kodiert und verbietet Skripte |
+| Manipulierter gespeicherter Scan | Ungültige Adressen werden beim Lesen verworfen, Grenzen neu angewendet; Wiederholen fragt wie jeder Scan nach |
+| Manipulierte Herstellerliste | Nur HTTPS, Größenlimit, feste Kopfzeile; Steuerzeichen werden entfernt und Namen gekürzt |
 | Hängender Helper | Zeitlimits für Verbindung und jede erwartete Nachricht |
 
 Die Pipe-Berechtigung schließt Administratoren ein, weil in Firmenumgebungen oft ein *anderes*
@@ -79,9 +87,21 @@ Der Workflow für Releases bindet fremde Actions über ihren Commit ein. Nur der
   gegeben. Ein benutzerbeschreibbares Verzeichnis (portabler Modus) schützt nicht vor dem Austausch der Dateien.
 - Ohne Codesignatur zeigt UAC „Unbekannter Herausgeber“. Die Signierung ist vorbereitet, siehe [RELEASE.md](RELEASE.md).
 
+## IP-Scanner
+
+Der Scanner läuft mit normalen Benutzerrechten und ohne den Helper. Er startet nur auf Knopfdruck, meldet sich an keinem Gerät
+an und sucht keine Schwachstellen. Ergebnisse verlassen den Rechner nicht; Hersteller werden lokal nachgeschlagen.
+
+„Öffnen“ im Kontextmenü startet ein anderes Programm und damit dessen eigene Anmeldung. Beim Öffnen von Freigaben (SMB) meldet
+sich Windows automatisch mit dem aktuellen Konto an. Ein bösartiges Gerät könnte diese Anmeldung mitschneiden; der Menüeintrag
+weist darauf hin.
+
 ## Gespeicherte Daten
 
 Profile, Sicherungen und Protokolle liegen unverschlüsselt unter `%LOCALAPPDATA%\IPSwitcher\`. Sie enthalten IP- und
 MAC-Adressen und damit gegebenenfalls Informationen über Kundennetze, aber keine Zugangsdaten. Exportdateien enthalten dieselben Angaben, einschließlich des bevorzugten Interfaces.
+
+Der Scanverlauf enthält Listen der Geräte in gescannten Netzen mit Namen und offenen Ports. Wer das nicht auf dem Rechner haben möchte,
+schaltet das Speichern in den Einstellungen aus und löscht vorhandene Scans im Scanverlauf.
 
 Der Autostart ist ein Eintrag unter `HKEY_CURRENT_USER\...\Run` und startet die App ohne Administratorrechte.

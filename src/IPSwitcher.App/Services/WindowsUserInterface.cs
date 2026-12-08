@@ -5,6 +5,7 @@ using IPSwitcher.App.ViewModels;
 using IPSwitcher.App.Views;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
+using IPSwitcher.Core.Scanning;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using Wpf.Ui;
@@ -89,6 +90,33 @@ public sealed class WindowsUserInterface(IServiceProvider services, ISnackbarSer
 
     public bool ShowImport(ImportViewModel import) => ShowDialog(new ImportWindow(import));
 
+    public void ShowPortProfiles(PortProfilesViewModel profiles) => ShowDialog(new PortProfilesWindow(profiles));
+
+    public bool ShowPortProfileEditor(PortProfileEditorViewModel editor) => ShowDialog(new PortProfileWindow(editor));
+
+    public void ShowScanProfiles(ScanProfilesViewModel profiles) => ShowDialog(new ScanProfilesWindow(profiles));
+
+    public bool ShowScanProfileEditor(ScanProfileEditorViewModel editor) => ShowDialog(new ScanProfileWindow(editor));
+
+    public void ShowScanHistory(ScanHistoryViewModel history) => ShowDialog(new ScanHistoryWindow(history));
+
+    public void ShowComparison(ScanComparisonViewModel comparison) => ShowDialog(new ScanComparisonWindow(comparison));
+
+    public bool ShowScanExport(ScanExportViewModel export) => ShowDialog(new ScanExportWindow(export));
+
+    public string? ChooseExportFile(string suggestedName, ScanExportFormat format)
+    {
+        var extension = format.ToString().ToLowerInvariant();
+        var dialog = new SaveFileDialog { FileName = suggestedName, Filter = $"{extension.ToUpperInvariant()} (*.{extension})|*.{extension}", DefaultExt = $".{extension}" };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    public bool ShowDevice(DeviceViewModel device) => ShowDialog(new DeviceWindow(device));
+
+    public void ShowScanner() => services.GetRequiredService<MainWindow>().ShowPage(typeof(ScannerPage));
+
+    public void ShowTools() => services.GetRequiredService<MainWindow>().ShowPage(typeof(ToolsPage));
+
     public string? ChooseFileToSave(string suggestedName)
     {
         var dialog = new SaveFileDialog { FileName = suggestedName, Filter = FileFilter, DefaultExt = ".json" };
@@ -99,6 +127,12 @@ public sealed class WindowsUserInterface(IServiceProvider services, ISnackbarSer
     {
         var dialog = new OpenFileDialog { Filter = FileFilter };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    public IReadOnlyList<string> ChooseVendorFiles()
+    {
+        var dialog = new OpenFileDialog { Filter = "CSV (*.csv)|*.csv", Multiselect = true };
+        return dialog.ShowDialog() == true ? dialog.FileNames : [];
     }
 
     public void ShowApply(ChangeRequest? change, Guid? interfaceGuid)

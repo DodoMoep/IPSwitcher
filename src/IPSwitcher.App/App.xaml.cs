@@ -11,6 +11,7 @@ using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Diagnostics;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Profiles;
+using IPSwitcher.Core.Scanning;
 using IPSwitcher.Core.Updates;
 using IPSwitcher.Infrastructure.Diagnostics;
 using IPSwitcher.Infrastructure.Logging;
@@ -65,6 +66,11 @@ public partial class App : Application
 
             var corruptRoutes = await _services.GetRequiredService<ManagedRouteService>().LoadAsync();
 
+            var corruptScanner = await _services.GetRequiredService<ScannerSettingsService>().LoadAsync();
+            var corruptPorts = await _services.GetRequiredService<PortProfileService>().LoadAsync();
+            var corruptScans = await _services.GetRequiredService<ScanProfileService>().LoadAsync();
+            var corruptNotes = await _services.GetRequiredService<DeviceNoteService>().LoadAsync();
+
             var window = _services.GetRequiredService<MainWindow>();
             MainWindow = window;
             _services.GetRequiredService<TrayIcon>();
@@ -81,7 +87,7 @@ public partial class App : Application
             _singleInstance.Activated += (_, _) => Dispatcher.BeginInvoke(window.BringToFront);
 
             var ui = _services.GetRequiredService<IUserInterface>();
-            foreach (var file in new[] { corruptSettings, corruptProfiles, corruptCategories, corruptRoutes }.OfType<string>())
+            foreach (var file in new[] { corruptSettings, corruptProfiles, corruptCategories, corruptRoutes, corruptScanner, corruptPorts, corruptScans, corruptNotes }.OfType<string>())
             {
                 _logger.LogWarning("Unreadable data file was preserved as {File}", file);
                 await ui.ShowErrorAsync(Loc.Get("Error_Title"), Loc.Format("Error_CorruptFile", file));
@@ -185,14 +191,30 @@ public partial class App : Application
         services.AddSingleton<IProbe, NetworkProbe>();
         services.AddSingleton<IDnsClient, DnsClient>();
         services.AddSingleton<INetworkTables, NetworkTables>();
+        services.AddSingleton<ILocalDiscovery, LocalDiscovery>();
         services.AddSingleton<PingViewModel>().AddSingleton<TracerouteViewModel>().AddSingleton<PortTestViewModel>().AddSingleton<DnsLookupViewModel>();
         services.AddSingleton<SubnetViewModel>().AddSingleton<RoutesViewModel>().AddSingleton<NeighborsViewModel>();
+
+        services.AddSingleton<IDocumentStore<ScannerSettings>>(_ => new JsonDocumentStore<ScannerSettings>(paths.ScannerSettings, () => new ScannerSettings()));
+        services.AddSingleton<IDocumentStore<List<PortProfile>>>(_ => new JsonDocumentStore<List<PortProfile>>(paths.PortProfiles, () => []));
+        services.AddSingleton<PortProfileService>();
+        services.AddSingleton<IDocumentStore<List<ScanProfile>>>(_ => new JsonDocumentStore<List<ScanProfile>>(paths.ScanProfiles, () => []));
+        services.AddSingleton<IDocumentStore<List<DeviceNote>>>(_ => new JsonDocumentStore<List<DeviceNote>>(paths.DeviceNotes, () => []));
+        services.AddSingleton<IScanHistoryStore>(p => new ScanHistoryStore(paths.ScanHistory, p.GetRequiredService<ILogger<ScanHistoryStore>>()));
+        services.AddSingleton<ScanProfileService>().AddSingleton<DeviceNoteService>().AddSingleton<ScanHistoryService>();
+        services.AddSingleton<IExportFile, ExportFile>();
+        services.AddSingleton<ScannerStorage>().AddSingleton<ScannerActions>().AddSingleton<ScannerSettingsViewModel>();
+        services.AddSingleton<IDocumentStore<VendorData>>(_ => new JsonDocumentStore<VendorData>(paths.Vendors, () => new VendorData()));
+        services.AddSingleton<IVendorSource>(_ => new IeeeVendorSource(BuildInfo.Version.ToString()));
+        services.AddSingleton<ScannerSettingsService>().AddSingleton<VendorService>().AddSingleton<NetworkScanner>();
 
         services.AddSingleton<MainWindow>();
         services.AddSingleton<OverviewPage>().AddSingleton<OverviewViewModel>();
         services.AddSingleton<InterfacesPage>().AddSingleton<InterfacesViewModel>();
         services.AddSingleton<ProfilesPage>().AddSingleton<ProfilesViewModel>();
         services.AddSingleton<CategoriesPage>().AddSingleton<CategoriesViewModel>();
+        services.AddSingleton<ScannerPage>().AddSingleton<ScannerViewModel>().AddSingleton<VendorViewModel>();
+        services.AddSingleton<PortSelectionViewModel>().AddSingleton<PortProfilesViewModel>().AddSingleton<DeviceActions>().AddSingleton<IDeviceLauncher, DeviceLauncher>();
         services.AddSingleton<ToolsPage>().AddSingleton<ToolsViewModel>();
         services.AddSingleton<HistoryPage>().AddSingleton<HistoryViewModel>();
         services.AddSingleton<SettingsPage>().AddSingleton<SettingsViewModel>();

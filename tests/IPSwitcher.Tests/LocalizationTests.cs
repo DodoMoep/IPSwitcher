@@ -6,6 +6,7 @@ using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Diagnostics;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Profiles;
+using IPSwitcher.Core.Scanning;
 using IPSwitcher.Core.Validation;
 
 namespace IPSwitcher.Tests;
@@ -32,6 +33,14 @@ public partial class LocalizationTests
     [InlineData(typeof(NeighborState))]
     [InlineData(typeof(PingStatus))]
     [InlineData(typeof(PortStatus))]
+    [InlineData(typeof(HostStatus))]
+    [InlineData(typeof(DetectionMethod))]
+    [InlineData(typeof(ScanEnd))]
+    [InlineData(typeof(BuiltInPortProfile))]
+    [InlineData(typeof(DeviceChangeKind))]
+    [InlineData(typeof(ScanExportFormat))]
+    [InlineData(typeof(IPSwitcher.App.ViewModels.ScanExportScope))]
+    [InlineData(typeof(IPSwitcher.App.ViewModels.ScanFilter))]
     [InlineData(typeof(ConfirmationMode))]
     [InlineData(typeof(ImportConflictMode))]
     [InlineData(typeof(Ipv6Mode))]

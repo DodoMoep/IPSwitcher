@@ -1,0 +1,160 @@
+<Page
+  x:Class="IPSwitcher.App.Views.ScannerPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization"
+  xmlns:services="clr-namespace:IPSwitcher.App.Services"
+  xmlns:views="clr-namespace:IPSwitcher.App.Views"
+  xmlns:tools="clr-namespace:IPSwitcher.App.ViewModels.Tools"
+  xmlns:vm="clr-namespace:IPSwitcher.App.ViewModels"
+  ScrollViewer.CanContentScroll="False">
+  <!-- The table fills the window. If that leaves too little space for it, the whole page scrolls instead. -->
+  <ScrollViewer x:Name="Viewport" Focusable="False" VerticalScrollBarVisibility="Auto">
+    <Grid Height="{Binding ViewportHeight, ElementName=Viewport}">
+      <Grid.Style>
+        <Style TargetType="Grid">
+          <Setter Property="MinHeight" Value="700" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsExpanded, ElementName=OptionsPanel}" Value="True">
+              <Setter Property="MinHeight" Value="980" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Grid.Style>
+      <DockPanel Margin="24,16">
+        <DockPanel Margin="0,0,0,4" DockPanel.Dock="Top">
+          <StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
+            <StackPanel DataContext="{Binding Profiles}" IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=Page}}" Orientation="Horizontal">
+              <ComboBox Width="200" AutomationProperties.Name="{l:Loc ScanProfiles_Label}" DisplayMemberPath="Text" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" ToolTip="{l:Loc ScanProfiles_Label}" />
+              <ui:Button Margin="8,0,0,0" AutomationProperties.Name="{l:Loc ScanProfiles_SaveAs}" Command="{Binding SaveAsCommand}" Icon="{ui:SymbolIcon Save24}" ToolTip="{l:Loc ScanProfiles_SaveAs}" />
+              <ui:Button Margin="8,0,0,0" AutomationProperties.Name="{l:Loc ScanProfiles_Manage}" Command="{Binding ManageCommand}" Icon="{ui:SymbolIcon Settings24}" ToolTip="{l:Loc ScanProfiles_Manage}" />
+            </StackPanel>
+            <ui:Button Margin="16,0,0,0" Command="{Binding History.OpenCommand}" Content="{l:Loc ScanHistory_Title}" Icon="{ui:SymbolIcon History24}" />
+          </StackPanel>
+          <TextBlock Margin="0" Style="{StaticResource PageTitle}" Text="{l:Loc Nav_Scanner}" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <TextBlock Margin="0,0,0,10" DockPanel.Dock="Top" Style="{StaticResource Secondary}" Text="{l:Loc Scan_Permission}" />
+
+        <WrapPanel DockPanel.Dock="Top" IsEnabled="{Binding IsIdle}">
+          <StackPanel Style="{StaticResource Field}">
+            <TextBlock Style="{StaticResource Label}" Text="{l:Loc Apply_Interface}" />
+            <ComboBox Width="220" AutomationProperties.Name="{l:Loc Apply_Interface}" DisplayMemberPath="Text" ItemsSource="{Binding Interfaces}" SelectedItem="{Binding Interface}" />
+          </StackPanel>
+          <StackPanel Style="{StaticResource Field}">
+            <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_Source}" />
+            <ComboBox Width="180" AutomationProperties.Name="{l:Loc Scan_Source}" DisplayMemberPath="Text" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" />
+          </StackPanel>
+          <StackPanel Style="{StaticResource Field}">
+            <TextBlock Style="{StaticResource Label}" Text="{l:Loc Scan_Ranges}" />
+            <ui:TextBox Width="330" AutomationProperties.Name="{l:Loc Scan_Ranges}" Text="{Binding RangeText, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Loc Scan_RangesHint}">
+              <ui:TextBox.InputBindings>
+                <KeyBinding Key="Return" Command="{Binding StartCommand}" />
+              </ui:TextBox.InputBindings>
+            </ui:TextBox>
+          </StackPanel>
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Secondary}" Text="{Binding InterfaceText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding InterfaceText}" />
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Secondary}" Text="{Binding RangeSummary}" Visibility="{Binding RangeSummary, Converter={StaticResource VisibleIf}}" />
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Issue}" Text="{Binding RangeError}" />
+
+        <views:ScannerMethods DockPanel.Dock="Top" />
+
+        <Expander x:Name="OptionsPanel" Margin="0,6,0,10" DockPanel.Dock="Top" Header="{l:Loc Scan_Options}">
+          <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto">
+            <views:ScannerLimits />
+          </ScrollViewer>
+        </Expander>
+
+        <WrapPanel DockPanel.Dock="Top">
+          <ui:Button Margin="0,0,8,8" Appearance="Primary" Command="{Binding StartCommand}" Content="{l:Loc Scan_Start}" Icon="{ui:SymbolIcon Play24}" />
+          <ui:Button Margin="0,0,8,8" Command="{Binding StopCommand}" Content="{l:Loc Common_Cancel}" />
+          <ui:Button x:Name="Recheck" Margin="0,0,8,8" Command="{Binding RecheckCommand}" CommandParameter="{Binding SelectedItems, ElementName=Results}" Content="{l:Loc Scan_Recheck}" />
+          <ui:Button Margin="0,0,8,8" Command="{Binding ClearCommand}" Content="{l:Loc Scan_Clear}" />
+          <ui:Button Margin="0,0,8,8" Command="{Binding ExportCommand}" CommandParameter="{Binding SelectedItems, ElementName=Results}" Content="{l:Loc Common_Export}" Icon="{ui:SymbolIcon ArrowExportUp24}" />
+          <ui:DropDownButton Margin="0,0,0,8" Content="{l:Loc Scan_Columns}" Icon="{ui:SymbolIcon ColumnTriple24}">
+            <ui:DropDownButton.Flyout>
+              <ContextMenu ItemsSource="{Binding Columns}">
+                <ContextMenu.ItemContainerStyle>
+                  <Style BasedOn="{StaticResource {x:Type MenuItem}}" TargetType="MenuItem">
+                    <Setter Property="Header" Value="{Binding Header}" />
+                    <Setter Property="IsCheckable" Value="True" />
+                    <Setter Property="IsChecked" Value="{Binding IsVisible}" />
+                    <Setter Property="IsEnabled" Value="{Binding CanHide}" />
+                    <Setter Property="StaysOpenOnClick" Value="True" />
+                  </Style>
+                </ContextMenu.ItemContainerStyle>
+              </ContextMenu>
+            </ui:DropDownButton.Flyout>
+          </ui:DropDownButton>
+        </WrapPanel>
+        <WrapPanel DockPanel.Dock="Top">
+          <ui:TextBox Width="200" Margin="0,0,8,8" AutomationProperties.Name="{l:Loc Tools_Search}" Icon="{ui:SymbolIcon Search24}" PlaceholderText="{l:Loc Tools_Search}" Text="{Binding Search, Delay=250, UpdateSourceTrigger=PropertyChanged}" />
+          <ComboBox Width="190" Margin="0,0,8,8" AutomationProperties.Name="{l:Loc Scan_Filter}" DisplayMemberPath="Text" ItemsSource="{Binding Filters}" SelectedValue="{Binding Filter}" SelectedValuePath="Value" ToolTip="{l:Loc Scan_Filter}" />
+          <ComboBox Width="190" Margin="0,0,8,8" AutomationProperties.Name="{l:Loc Scan_Vendor}" DisplayMemberPath="Text" ItemsSource="{Binding Vendors}" SelectedItem="{Binding VendorFilter}" ToolTip="{l:Loc Scan_Vendor}" />
+          <ui:TextBox Width="150" Margin="0,0,0,8" AutomationProperties.Name="{l:Loc Scan_PortFilter}" PlaceholderText="{l:Loc Scan_PortFilter}" Text="{Binding PortFilter, Delay=250, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Loc Scan_PortFilterHint}" />
+        </WrapPanel>
+        <TextBlock Margin="0,0,0,8" DockPanel.Dock="Top" Style="{StaticResource Issue}" Text="{Binding PortFilterError, Mode=OneWay}" />
+        <ProgressBar Margin="0,0,0,4" AutomationProperties.Name="{l:Loc Scan_Running}" DockPanel.Dock="Top" Maximum="100" Value="{Binding Percent, Mode=OneWay}" Visibility="{Binding IsScanning, Converter={StaticResource VisibleIf}}" />
+        <TextBlock Margin="0,0,0,8" DockPanel.Dock="Top" Style="{StaticResource Body}" Text="{Binding Status}" Visibility="{Binding Status, Converter={StaticResource VisibleIf}}" />
+
+        <DataGrid x:Name="Results" MinHeight="120" CanUserReorderColumns="True" ItemsSource="{Binding Items}" SelectedItem="{Binding Devices.Selected}" Style="{StaticResource Table}">
+          <DataGrid.ContextMenu>
+            <ContextMenu>
+              <ui:MenuItem Command="{Binding Devices.ShowDetailsCommand}" Header="{l:Loc Device_Details}" Icon="{ui:SymbolIcon Info24}" />
+              <ui:MenuItem Header="{l:Loc Device_Open}" Icon="{ui:SymbolIcon Open24}">
+                <ui:MenuItem Command="{Binding Devices.OpenCommand}" CommandParameter="{x:Static services:RemoteService.Http}" Header="{l:Loc Device_Http}" />
+                <ui:MenuItem Command="{Binding Devices.OpenCommand}" CommandParameter="{x:Static services:RemoteService.Https}" Header="{l:Loc Device_Https}" />
+                <ui:MenuItem Command="{Binding Devices.OpenOtherPortCommand}" CommandParameter="{x:Static services:RemoteService.Http}" Header="{l:Loc Device_HttpPort}" />
+                <ui:MenuItem Command="{Binding Devices.OpenOtherPortCommand}" CommandParameter="{x:Static services:RemoteService.Https}" Header="{l:Loc Device_HttpsPort}" />
+                <Separator />
+                <ui:MenuItem Command="{Binding Devices.OpenCommand}" CommandParameter="{x:Static services:RemoteService.Ssh}" Header="{l:Loc Device_Ssh}" />
+                <ui:MenuItem Command="{Binding Devices.OpenCommand}" CommandParameter="{x:Static services:RemoteService.Rdp}" Header="{l:Loc Device_Rdp}" />
+                <ui:MenuItem Command="{Binding Devices.OpenCommand}" CommandParameter="{x:Static services:RemoteService.Smb}" Header="{l:Loc Device_Smb}" ToolTip="{l:Loc Device_SmbHint}" />
+              </ui:MenuItem>
+              <ui:MenuItem Header="{l:Loc Nav_Tools}" Icon="{ui:SymbolIcon Wrench24}">
+                <ui:MenuItem Command="{Binding Devices.UseToolCommand}" CommandParameter="{x:Static tools:DeviceTool.Ping}" Header="{l:Loc Tools_Ping}" />
+                <ui:MenuItem Command="{Binding Devices.UseToolCommand}" CommandParameter="{x:Static tools:DeviceTool.ContinuousPing}" Header="{l:Loc Device_ContinuousPing}" />
+                <ui:MenuItem Command="{Binding Devices.UseToolCommand}" CommandParameter="{x:Static tools:DeviceTool.Traceroute}" Header="{l:Loc Tools_Traceroute}" />
+                <ui:MenuItem Command="{Binding Devices.UseToolCommand}" CommandParameter="{x:Static tools:DeviceTool.Dns}" Header="{l:Loc Tools_Dns}" />
+                <ui:MenuItem Command="{Binding Devices.UseToolCommand}" CommandParameter="{x:Static tools:DeviceTool.Port}" Header="{l:Loc Tools_Port}" />
+                <ui:MenuItem Command="{Binding Devices.UseToolCommand}" CommandParameter="{x:Static tools:DeviceTool.Subnet}" Header="{l:Loc Tools_Subnet}" />
+              </ui:MenuItem>
+              <ui:MenuItem Header="{l:Loc Device_Copy}" Icon="{ui:SymbolIcon Copy24}">
+                <ui:MenuItem Command="{Binding Devices.CopyCommand}" CommandParameter="{x:Static vm:DeviceField.Address}" Header="{l:Loc Tools_Address}" />
+                <ui:MenuItem Command="{Binding Devices.CopyCommand}" CommandParameter="{x:Static vm:DeviceField.Mac}" Header="{l:Loc Detail_Mac}" />
+                <ui:MenuItem Command="{Binding Devices.CopyCommand}" CommandParameter="{x:Static vm:DeviceField.HostName}" Header="{l:Loc Scan_HostName}" />
+                <ui:MenuItem Command="{Binding Devices.CopyCommand}" CommandParameter="{x:Static vm:DeviceField.FullName}" Header="FQDN" />
+                <ui:MenuItem Command="{Binding Devices.CopyCommand}" CommandParameter="{x:Static vm:DeviceField.OpenPorts}" Header="{l:Loc Scan_OpenPorts}" />
+                <ui:MenuItem Command="{Binding Devices.CopyCommand}" CommandParameter="{x:Static vm:DeviceField.All}" Header="{l:Loc Device_CopyAll}" />
+              </ui:MenuItem>
+              <Separator />
+              <ui:MenuItem Command="{Binding RecheckCommand}" CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{l:Loc Scan_Recheck}" Icon="{ui:SymbolIcon ArrowSync24}" />
+              <ui:MenuItem Command="{Binding RecheckPortsCommand}" CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Header="{l:Loc Scan_RecheckPorts}" />
+              <ui:MenuItem Command="{Binding Devices.CreateProfileCommand}" Header="{l:Loc Device_CreateProfile}" Icon="{ui:SymbolIcon Add24}" />
+              <ui:MenuItem Command="{Binding Profiles.SaveAsCommand}" Header="{l:Loc Device_SaveScan}" Icon="{ui:SymbolIcon Save24}" />
+            </ContextMenu>
+          </DataGrid.ContextMenu>
+          <DataGrid.Columns>
+            <DataGridTextColumn x:Name="AddressColumn" Width="125" Binding="{Binding Address}" Header="{l:Loc Tools_Address}" SortMemberPath="SortKey" />
+            <DataGridTextColumn Width="110" Binding="{Binding StatusText}" Header="{l:Loc Detail_Status}" />
+            <DataGridTextColumn Width="150" Binding="{Binding HostName}" Header="{l:Loc Scan_HostName}" />
+            <DataGridTextColumn Width="150" Binding="{Binding CustomName}" Header="{l:Loc Scan_CustomName}" />
+            <DataGridTextColumn Width="145" Binding="{Binding Mac}" Header="{l:Loc Detail_Mac}" />
+            <DataGridTextColumn Width="190" Binding="{Binding Vendor}" Header="{l:Loc Scan_Vendor}" />
+            <DataGridTextColumn Width="105" Binding="{Binding TimeText}" Header="{l:Loc Scan_Time}" SortMemberPath="Milliseconds" />
+            <DataGridTextColumn Width="130" Binding="{Binding OpenPortsText}" Header="{l:Loc Scan_OpenPorts}" SortMemberPath="OpenPortCount" />
+            <DataGridTextColumn Width="150" Binding="{Binding ServicesText}" Header="{l:Loc Scan_Services}" />
+            <DataGridTextColumn Width="110" Binding="{Binding MethodText}" Header="{l:Loc Scan_Method}" />
+            <DataGridTextColumn Width="220" Binding="{Binding FullName}" Header="FQDN" />
+            <DataGridTextColumn Width="220" Binding="{Binding CustomDescription}" Header="{l:Loc Editor_Description}" />
+            <DataGridTextColumn Width="130" Binding="{Binding InterfaceName}" Header="{l:Loc Apply_Interface}" />
+            <DataGridTextColumn Width="110" Binding="{Binding FirstSeenText}" Header="{l:Loc Scan_FirstSeen}" SortMemberPath="FirstSeenAt" />
+            <DataGridTextColumn Width="110" Binding="{Binding LastSeenText}" Header="{l:Loc Scan_LastSeen}" SortMemberPath="LastSeenAt" />
+            <DataGridTextColumn Width="100" Binding="{Binding CheckedText}" Header="{l:Loc Scan_CheckedAt}" SortMemberPath="CheckedAt" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </DockPanel>
+    </Grid>
+  </ScrollViewer>
+</Page>

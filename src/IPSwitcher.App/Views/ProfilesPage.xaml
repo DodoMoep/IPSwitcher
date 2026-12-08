@@ -82,6 +82,11 @@
                   Icon="{ui:SymbolIcon Copy24}"
                   ToolTip="{l:Loc Common_Duplicate}" />
                 <ui:Button
+                  AutomationProperties.Name="{l:Loc Scan_Open}"
+                  Command="{Binding DataContext.ScanCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                  Icon="{ui:SymbolIcon Radar20}"
+                  ToolTip="{l:Loc Scan_Open}" />
+                <ui:Button
                   AutomationProperties.Name="{l:Loc Common_Export}"
                   Command="{Binding DataContext.ExportProfileCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                   Icon="{ui:SymbolIcon ArrowExportUp24}"

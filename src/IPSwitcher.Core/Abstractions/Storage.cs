@@ -32,6 +32,13 @@ public interface IPackageFile
     Task WriteAsync(string path, ExportPackage package, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Writes results for other programs.</summary>
+public interface IExportFile
+{
+    /// <param name="withByteOrderMark">Excel needs it to recognize umlauts.</param>
+    Task WriteAsync(string path, string text, bool withByteOrderMark, CancellationToken cancellationToken = default);
+}
+
 /// <summary>The file was written by a newer version and must not be overwritten.</summary>
 public sealed class NewerSchemaException(string path, int version)
     : Exception($"'{path}' uses schema version {version}, which this version of IPSwitcher does not support.");

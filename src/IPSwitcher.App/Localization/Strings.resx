@@ -952,7 +952,7 @@
     <value>Restore application data</value>
   </data>
   <data name="Transfer_RestoreText" xml:space="preserve">
-    <value>All current profiles, categories and settings will be replaced by the backup from {0:g} with {1} profiles. The current data is kept in the data folder.</value>
+    <value>All current profiles, categories, settings and data of the IP scanner except the scan history will be replaced by the backup from {0:g} with {1} profiles. The current data is kept in the data folder.</value>
   </data>
   <data name="Transfer_Restore" xml:space="preserve">
     <value>Replace</value>
@@ -988,7 +988,7 @@
     <value>Back up application data</value>
   </data>
   <data name="Settings_TransferText" xml:space="preserve">
-    <value>Profiles, categories and settings in one file.</value>
+    <value>Profiles, categories, settings and data of the IP scanner in one file, without the histories.</value>
   </data>
   <data name="Settings_BackUp" xml:space="preserve">
     <value>Back up</value>
@@ -1400,5 +1400,701 @@
   </data>
   <data name="Update_ShowFile" xml:space="preserve">
     <value>Show file</value>
+  </data>
+  <data name="Nav_Scanner" xml:space="preserve">
+    <value>IP scanner</value>
+  </data>
+  <data name="Scan_Permission" xml:space="preserve">
+    <value>Scan only networks you are authorized to scan.</value>
+  </data>
+  <data name="Scan_Source" xml:space="preserve">
+    <value>Source address</value>
+  </data>
+  <data name="Scan_Ranges" xml:space="preserve">
+    <value>Address ranges</value>
+  </data>
+  <data name="Scan_RangesHint" xml:space="preserve">
+    <value>For example 192.168.1.0/24, 192.168.2.10 - 192.168.2.50, 10.0.0.1</value>
+  </data>
+  <data name="Scan_NoInterface" xml:space="preserve">
+    <value>No connected interface has an IPv4 address.</value>
+  </data>
+  <data name="Scan_Gateway" xml:space="preserve">
+    <value>Gateway {0}</value>
+  </data>
+  <data name="Scan_RangeMissing" xml:space="preserve">
+    <value>Enter at least one address.</value>
+  </data>
+  <data name="Scan_RangeInvalid" xml:space="preserve">
+    <value>“{0}” is not a valid address range.</value>
+  </data>
+  <data name="Scan_RangeTooLarge" xml:space="preserve">
+    <value>{0:N0} addresses are more than the limit of {1:N0}. You can change it in the options.</value>
+  </data>
+  <data name="Scan_SubnetSummary" xml:space="preserve">
+    <value>Network {0} · Broadcast {1} · Hosts {2} – {3} · {4:N0} addresses</value>
+  </data>
+  <data name="Scan_RangeSummary" xml:space="preserve">
+    <value>{0} · {1:N0} addresses</value>
+  </data>
+  <data name="Scan_NoDnsServer" xml:space="preserve">
+    <value>The interface has no DNS server, so names are not resolved. You can enter one in the options.</value>
+  </data>
+  <data name="Scan_DnsUnbound" xml:space="preserve">
+    <value>Windows chooses the interface for questions to the DNS server {0}, because it has an IPv6 address.</value>
+  </data>
+  <data name="Scan_DnsAutomatic" xml:space="preserve">
+    <value>Server of the interface</value>
+  </data>
+  <data name="Scan_Options" xml:space="preserve">
+    <value>Options and vendor data</value>
+  </data>
+  <data name="Scan_PingTimeout" xml:space="preserve">
+    <value>Ping time limit</value>
+  </data>
+  <data name="Scan_PingAttempts" xml:space="preserve">
+    <value>Ping attempts</value>
+  </data>
+  <data name="Scan_DnsTimeout" xml:space="preserve">
+    <value>DNS time limit</value>
+  </data>
+  <data name="Scan_Parallelism" xml:space="preserve">
+    <value>Simultaneous</value>
+  </data>
+  <data name="Scan_Rate" xml:space="preserve">
+    <value>Per second, at most</value>
+  </data>
+  <data name="Scan_Threshold" xml:space="preserve">
+    <value>Ask above</value>
+  </data>
+  <data name="Scan_Limit" xml:space="preserve">
+    <value>Maximum addresses</value>
+  </data>
+  <data name="Scan_Start" xml:space="preserve">
+    <value>Start scan</value>
+  </data>
+  <data name="Scan_Recheck" xml:space="preserve">
+    <value>Recheck selection</value>
+  </data>
+  <data name="Scan_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Scan_WarnTitle" xml:space="preserve">
+    <value>Start this scan?</value>
+  </data>
+  <data name="Scan_WarnLarge" xml:space="preserve">
+    <value>{0:N0} addresses will be checked. This can take a long time and may trigger security systems.</value>
+  </data>
+  <data name="Scan_WarnOutside" xml:space="preserve">
+    <value>The range lies at least partly outside the directly connected network of {0}. ARP and MAC addresses are not available there.</value>
+  </data>
+  <data name="Scan_Running" xml:space="preserve">
+    <value>Scanning</value>
+  </data>
+  <data name="Scan_Progress" xml:space="preserve">
+    <value>{0} · {6:0} % · {1:N0} of {2:N0} checked · {3:N0} found · {4:N0} failed · {5}</value>
+  </data>
+  <data name="Scan_Remaining" xml:space="preserve">
+    <value>about {0} left</value>
+  </data>
+  <data name="Scan_LocalMac" xml:space="preserve">
+    <value>Random or locally assigned</value>
+  </data>
+  <data name="Scan_HostName" xml:space="preserve">
+    <value>Host name</value>
+  </data>
+  <data name="Scan_Vendor" xml:space="preserve">
+    <value>Vendor</value>
+  </data>
+  <data name="Scan_Time" xml:space="preserve">
+    <value>Response time</value>
+  </data>
+  <data name="Scan_Method" xml:space="preserve">
+    <value>Detected by</value>
+  </data>
+  <data name="Scan_CheckedAt" xml:space="preserve">
+    <value>Checked at</value>
+  </data>
+  <data name="HostStatus_Reachable" xml:space="preserve">
+    <value>Reachable</value>
+  </data>
+  <data name="HostStatus_NoAnswer" xml:space="preserve">
+    <value>No answer</value>
+  </data>
+  <data name="HostStatus_NotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="HostStatus_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="DetectionMethod_Ping" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+  <data name="DetectionMethod_Arp" xml:space="preserve">
+    <value>ARP</value>
+  </data>
+  <data name="ScanEnd_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="ScanEnd_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="ScanEnd_InterfaceChanged" xml:space="preserve">
+    <value>Stopped because the interface or its address has changed</value>
+  </data>
+  <data name="Vendor_Title" xml:space="preserve">
+    <value>Vendor data</value>
+  </data>
+  <data name="Vendor_None" xml:space="preserve">
+    <value>Not available yet. To show vendors, download the public lists of the IEEE (several megabytes) or load them from files.</value>
+  </data>
+  <data name="Vendor_State" xml:space="preserve">
+    <value>{0:N0} entries · published {1} · updated {2:g}</value>
+  </data>
+  <data name="Vendor_Loading" xml:space="preserve">
+    <value>Loading …</value>
+  </data>
+  <data name="Vendor_Failed" xml:space="preserve">
+    <value>The vendor data could not be loaded: {0}</value>
+  </data>
+  <data name="Vendor_DownloadFailed" xml:space="preserve">
+    <value>The download failed: {0} Existing data is kept. You can also load oui.csv, mam.csv and oui36.csv from files.</value>
+  </data>
+  <data name="Vendor_Download" xml:space="preserve">
+    <value>Download from IEEE</value>
+  </data>
+  <data name="Vendor_Import" xml:space="preserve">
+    <value>Load from files</value>
+  </data>
+  <data name="Vendor_Automatic" xml:space="preserve">
+    <value>Download automatically every 30 days</value>
+  </data>
+  <data name="PortStatus_Failed" xml:space="preserve">
+    <value>Windows could not open a connection ({0} ms)</value>
+  </data>
+  <data name="DetectionMethod_Tcp" xml:space="preserve">
+    <value>TCP</value>
+  </data>
+  <data name="DetectionMethod_NetBios" xml:space="preserve">
+    <value>NetBIOS</value>
+  </data>
+  <data name="DetectionMethod_Mdns" xml:space="preserve">
+    <value>mDNS</value>
+  </data>
+  <data name="BuiltInPortProfile_Standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="BuiltInPortProfile_WebServer" xml:space="preserve">
+    <value>Web server</value>
+  </data>
+  <data name="BuiltInPortProfile_WindowsServer" xml:space="preserve">
+    <value>Windows Server</value>
+  </data>
+  <data name="BuiltInPortProfile_LinuxServer" xml:space="preserve">
+    <value>Linux server</value>
+  </data>
+  <data name="BuiltInPortProfile_Voip" xml:space="preserve">
+    <value>VoIP</value>
+  </data>
+  <data name="BuiltInPortProfile_Databases" xml:space="preserve">
+    <value>Databases</value>
+  </data>
+  <data name="BuiltInPortProfile_IpCameras" xml:space="preserve">
+    <value>IP cameras</value>
+  </data>
+  <data name="BuiltInPortProfile_NetworkManagement" xml:space="preserve">
+    <value>Network management</value>
+  </data>
+  <data name="ScanFilter_Found" xml:space="preserve">
+    <value>Found devices</value>
+  </data>
+  <data name="ScanFilter_All" xml:space="preserve">
+    <value>All addresses</value>
+  </data>
+  <data name="ScanFilter_Reachable" xml:space="preserve">
+    <value>Reachable only</value>
+  </data>
+  <data name="ScanFilter_NoAnswer" xml:space="preserve">
+    <value>No answer</value>
+  </data>
+  <data name="ScanFilter_OpenPorts" xml:space="preserve">
+    <value>With open ports</value>
+  </data>
+  <data name="ScanFilter_WithName" xml:space="preserve">
+    <value>With host name</value>
+  </data>
+  <data name="ScanFilter_WithoutName" xml:space="preserve">
+    <value>Without host name</value>
+  </data>
+  <data name="Ports_Title" xml:space="preserve">
+    <value>Port profiles</value>
+  </data>
+  <data name="Ports_Label" xml:space="preserve">
+    <value>TCP ports</value>
+  </data>
+  <data name="Ports_Profile" xml:space="preserve">
+    <value>Port profile</value>
+  </data>
+  <data name="Ports_Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Ports_Hint" xml:space="preserve">
+    <value>For example 22, 80, 443, 8000-8100</value>
+  </data>
+  <data name="Ports_Missing" xml:space="preserve">
+    <value>Enter at least one port.</value>
+  </data>
+  <data name="Ports_Invalid" xml:space="preserve">
+    <value>“{0}” is not a valid port or range. Ports go from 1 to 65535.</value>
+  </data>
+  <data name="Ports_New" xml:space="preserve">
+    <value>New port profile</value>
+  </data>
+  <data name="Ports_Edit" xml:space="preserve">
+    <value>Edit port profile</value>
+  </data>
+  <data name="Ports_SaveAs" xml:space="preserve">
+    <value>Save as port profile</value>
+  </data>
+  <data name="Ports_Manage" xml:space="preserve">
+    <value>Manage port profiles</value>
+  </data>
+  <data name="Ports_DeleteTitle" xml:space="preserve">
+    <value>Delete port profile?</value>
+  </data>
+  <data name="Ports_DeleteText" xml:space="preserve">
+    <value>“{0}” will be deleted.</value>
+  </data>
+  <data name="Ports_File" xml:space="preserve">
+    <value>IPSwitcher port profiles</value>
+  </data>
+  <data name="Ports_NoneInFile" xml:space="preserve">
+    <value>This file does not contain any port profiles.</value>
+  </data>
+  <data name="Ports_Imported" xml:space="preserve">
+    <value>Added: {0}, skipped: {1}</value>
+  </data>
+  <data name="Scan_MdnsHint" xml:space="preserve">
+    <value>Asks all devices in the local network for their names and services, not only those in the chosen range. Adds up to four seconds.</value>
+  </data>
+  <data name="Scan_PortTimeout" xml:space="preserve">
+    <value>TCP time limit</value>
+  </data>
+  <data name="Scan_PortParallelism" xml:space="preserve">
+    <value>Ports per device at once</value>
+  </data>
+  <data name="Scan_PortRate" xml:space="preserve">
+    <value>Max. ports per second</value>
+  </data>
+  <data name="Scan_ChecksSilent" xml:space="preserve">
+    <value>Check ports and NetBIOS also for addresses that do not answer (takes much longer)</value>
+  </data>
+  <data name="Scan_WarnConnections" xml:space="preserve">
+    <value>Up to {0:N0} connections will be tried. That can take very long and trigger security systems.</value>
+  </data>
+  <data name="Scan_RecheckPorts" xml:space="preserve">
+    <value>Check ports of selection</value>
+  </data>
+  <data name="Scan_Columns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="Scan_Filter" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Scan_AllVendors" xml:space="preserve">
+    <value>All vendors</value>
+  </data>
+  <data name="Scan_PortFilter" xml:space="preserve">
+    <value>Open ports</value>
+  </data>
+  <data name="Scan_PortFilterHint" xml:space="preserve">
+    <value>Shows devices at which at least one of these ports is open, for example 80, 443</value>
+  </data>
+  <data name="Scan_OpenPorts" xml:space="preserve">
+    <value>Open ports</value>
+  </data>
+  <data name="Scan_Services" xml:space="preserve">
+    <value>Services</value>
+  </data>
+  <data name="Scan_FirstSeen" xml:space="preserve">
+    <value>First seen</value>
+  </data>
+  <data name="Scan_LastSeen" xml:space="preserve">
+    <value>Last seen</value>
+  </data>
+  <data name="Device_Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Device_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Device_Http" xml:space="preserve">
+    <value>Web page (HTTP)</value>
+  </data>
+  <data name="Device_Https" xml:space="preserve">
+    <value>Web page (HTTPS)</value>
+  </data>
+  <data name="Device_HttpPort" xml:space="preserve">
+    <value>HTTP with another port</value>
+  </data>
+  <data name="Device_HttpsPort" xml:space="preserve">
+    <value>HTTPS with another port</value>
+  </data>
+  <data name="Device_Ssh" xml:space="preserve">
+    <value>SSH</value>
+  </data>
+  <data name="Device_Rdp" xml:space="preserve">
+    <value>Remote Desktop</value>
+  </data>
+  <data name="Device_Smb" xml:space="preserve">
+    <value>Shared folders (SMB)</value>
+  </data>
+  <data name="Device_SmbHint" xml:space="preserve">
+    <value>Windows signs in with your account automatically. Only open devices that you trust.</value>
+  </data>
+  <data name="Device_SshTitle" xml:space="preserve">
+    <value>SSH to {0}</value>
+  </data>
+  <data name="Device_SshUser" xml:space="preserve">
+    <value>User name (empty: your Windows user name)</value>
+  </data>
+  <data name="Device_SshUserInvalid" xml:space="preserve">
+    <value>Letters, digits and . _ - @ \ are allowed.</value>
+  </data>
+  <data name="Device_OpenFailed" xml:space="preserve">
+    <value>{0} could not be opened: {1}</value>
+  </data>
+  <data name="Device_ContinuousPing" xml:space="preserve">
+    <value>Continuous ping</value>
+  </data>
+  <data name="Device_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Device_CopyAll" xml:space="preserve">
+    <value>All details</value>
+  </data>
+  <data name="Device_CreateProfile" xml:space="preserve">
+    <value>Create network profile from subnet</value>
+  </data>
+  <data name="Device_ProfileTitle" xml:space="preserve">
+    <value>Profile for {0}</value>
+  </data>
+  <data name="Device_SuggestedAddress" xml:space="preserve">
+    <value>IPSwitcher suggests the address {0} because no device was found there. That does not prove that the address is free. Make sure that you may use it before you apply the profile.</value>
+  </data>
+  <data name="Device_NoAddress" xml:space="preserve">
+    <value>No address can be suggested. Enter one that you may use.</value>
+  </data>
+  <data name="Device_OpenEditor" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Device_Incomplete" xml:space="preserve">
+    <value>not completely checked</value>
+  </data>
+  <data name="Device_DnsName" xml:space="preserve">
+    <value>DNS name (FQDN)</value>
+  </data>
+  <data name="Device_NetBiosName" xml:space="preserve">
+    <value>NetBIOS name</value>
+  </data>
+  <data name="Device_Group" xml:space="preserve">
+    <value>Workgroup or domain</value>
+  </data>
+  <data name="Device_Domain" xml:space="preserve">
+    <value>Domain</value>
+  </data>
+  <data name="Device_MdnsName" xml:space="preserve">
+    <value>mDNS name</value>
+  </data>
+  <data name="Device_AnsweredIn" xml:space="preserve">
+    <value>Answered ({0})</value>
+  </data>
+  <data name="Device_Answered" xml:space="preserve">
+    <value>Answered</value>
+  </data>
+  <data name="Device_HasOpenPort" xml:space="preserve">
+    <value>At least one open port</value>
+  </data>
+  <data name="Device_NoOpenPort" xml:space="preserve">
+    <value>No open port</value>
+  </data>
+  <data name="Device_ClosedPorts" xml:space="preserve">
+    <value>Closed ports</value>
+  </data>
+  <data name="Device_SilentPorts" xml:space="preserve">
+    <value>Ports without answer</value>
+  </data>
+  <data name="Device_UncheckedPorts" xml:space="preserve">
+    <value>Ports not checked</value>
+  </data>
+  <data name="Device_Announced" xml:space="preserve">
+    <value>Announced services</value>
+  </data>
+  <data name="Device_Service" xml:space="preserve">
+    <value>{0} ({1}, port {2})</value>
+  </data>
+  <data name="Device_NoSsh" xml:space="preserve">
+    <value>The OpenSSH client of Windows is not installed. You can add it in the Windows settings under optional features.</value>
+  </data>
+  <data name="Common_LanguageCode" xml:space="preserve">
+    <value>en</value>
+  </data>
+  <data name="DeviceChangeKind_New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="DeviceChangeKind_Missing" xml:space="preserve">
+    <value>Missing</value>
+  </data>
+  <data name="DeviceChangeKind_Changed" xml:space="preserve">
+    <value>Changed</value>
+  </data>
+  <data name="ScanExportFormat_Csv" xml:space="preserve">
+    <value>CSV (Excel)</value>
+  </data>
+  <data name="ScanExportFormat_Json" xml:space="preserve">
+    <value>JSON</value>
+  </data>
+  <data name="ScanExportFormat_Html" xml:space="preserve">
+    <value>HTML</value>
+  </data>
+  <data name="ScanExportScope_Filtered" xml:space="preserve">
+    <value>Visible rows</value>
+  </data>
+  <data name="ScanExportScope_Selected" xml:space="preserve">
+    <value>Selected rows</value>
+  </data>
+  <data name="ScanExportScope_Reachable" xml:space="preserve">
+    <value>Reachable devices</value>
+  </data>
+  <data name="ScanExportScope_All" xml:space="preserve">
+    <value>All addresses</value>
+  </data>
+  <data name="ScanFilter_New" xml:space="preserve">
+    <value>New devices</value>
+  </data>
+  <data name="Scan_CustomName" xml:space="preserve">
+    <value>Own name</value>
+  </data>
+  <data name="Scan_Network" xml:space="preserve">
+    <value>Scan network</value>
+  </data>
+  <data name="Scan_Open" xml:space="preserve">
+    <value>Open scanner</value>
+  </data>
+  <data name="Scan_OfferText" xml:space="preserve">
+    <value>The scan profile “{0}” is linked to “{1}”. Do you want to open the scanner with it? The scan does not start by itself.</value>
+  </data>
+  <data name="Scan_StillRunning" xml:space="preserve">
+    <value>A scan is still running. Cancel it or wait until it has finished.</value>
+  </data>
+  <data name="Scan_InterfaceMissing" xml:space="preserve">
+    <value>The interface “{0}” is not connected. “{1}” is selected instead.</value>
+  </data>
+  <data name="Scan_FromHistory" xml:space="preserve">
+    <value>Scan of {0:g} · {1} · {2:N0} found · {3}</value>
+  </data>
+  <data name="Scan_NotSaved" xml:space="preserve">
+    <value>not saved in the scan history: {0}</value>
+  </data>
+  <data name="ScanProfiles_Title" xml:space="preserve">
+    <value>Scan profiles</value>
+  </data>
+  <data name="ScanProfiles_Label" xml:space="preserve">
+    <value>Scan profile</value>
+  </data>
+  <data name="ScanProfiles_None" xml:space="preserve">
+    <value>No scan profile</value>
+  </data>
+  <data name="ScanProfiles_New" xml:space="preserve">
+    <value>New scan profile</value>
+  </data>
+  <data name="ScanProfiles_Edit" xml:space="preserve">
+    <value>Edit scan profile</value>
+  </data>
+  <data name="ScanProfiles_SaveAs" xml:space="preserve">
+    <value>Save as scan profile</value>
+  </data>
+  <data name="ScanProfiles_Manage" xml:space="preserve">
+    <value>Manage scan profiles</value>
+  </data>
+  <data name="ScanProfiles_Load" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="ScanProfiles_Empty" xml:space="preserve">
+    <value>There are no scan profiles yet. Set up a scan and save it with the disk symbol.</value>
+  </data>
+  <data name="ScanProfiles_Invalid" xml:space="preserve">
+    <value>Correct the address ranges and ports first.</value>
+  </data>
+  <data name="ScanProfiles_Subnet" xml:space="preserve">
+    <value>Subnet of the interface</value>
+  </data>
+  <data name="ScanProfiles_TakeCurrent" xml:space="preserve">
+    <value>Use the current settings of the scanner</value>
+  </data>
+  <data name="ScanProfiles_KeepInterface" xml:space="preserve">
+    <value>Remember interface and source address</value>
+  </data>
+  <data name="ScanProfiles_DeleteTitle" xml:space="preserve">
+    <value>Delete scan profile?</value>
+  </data>
+  <data name="ScanHistory_Title" xml:space="preserve">
+    <value>Scan history</value>
+  </data>
+  <data name="ScanHistory_Empty" xml:space="preserve">
+    <value>No scans have been saved yet.</value>
+  </data>
+  <data name="ScanHistory_NoMatch" xml:space="preserve">
+    <value>No scan matches the search.</value>
+  </data>
+  <data name="ScanHistory_Unreadable" xml:space="preserve">
+    <value>The scan no longer exists or its file is damaged.</value>
+  </data>
+  <data name="ScanHistory_Show" xml:space="preserve">
+    <value>Show results</value>
+  </data>
+  <data name="ScanHistory_Repeat" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="ScanHistory_Compare" xml:space="preserve">
+    <value>Compare</value>
+  </data>
+  <data name="ScanHistory_CompareHint" xml:space="preserve">
+    <value>Select two scans with Ctrl and click.</value>
+  </data>
+  <data name="ScanHistory_DeleteTitle" xml:space="preserve">
+    <value>Delete scans?</value>
+  </data>
+  <data name="ScanHistory_DeleteText" xml:space="preserve">
+    <value>{0} saved scans will be deleted permanently.</value>
+  </data>
+  <data name="ScanHistory_Started" xml:space="preserve">
+    <value>Started</value>
+  </data>
+  <data name="ScanHistory_Found" xml:space="preserve">
+    <value>Found</value>
+  </data>
+  <data name="ScanHistory_Methods" xml:space="preserve">
+    <value>Methods</value>
+  </data>
+  <data name="ScanHistory_Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="Compare_Title" xml:space="preserve">
+    <value>{0:g} compared with {1:g}</value>
+  </data>
+  <data name="Compare_Summary" xml:space="preserve">
+    <value>{0:N0} new · {1:N0} missing · {2:N0} changed · {3:N0} unchanged</value>
+  </data>
+  <data name="Compare_Methods" xml:space="preserve">
+    <value>The scans used different methods. Devices can be new or missing for this reason alone. First: {0}. Then: {1}.</value>
+  </data>
+  <data name="Compare_Ranges" xml:space="preserve">
+    <value>The scans checked different addresses. Only addresses in both are compared; devices left out: {0:N0}</value>
+  </data>
+  <data name="Compare_Kind" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Compare_Address" xml:space="preserve">
+    <value>IP address {0} → {1}</value>
+  </data>
+  <data name="Compare_Mac" xml:space="preserve">
+    <value>MAC address {0} → {1}</value>
+  </data>
+  <data name="Compare_Name" xml:space="preserve">
+    <value>Name {0} → {1}</value>
+  </data>
+  <data name="Compare_Opened" xml:space="preserve">
+    <value>newly open: {0}</value>
+  </data>
+  <data name="Compare_Closed" xml:space="preserve">
+    <value>no longer open: {0}</value>
+  </data>
+  <data name="ScanExport_Export" xml:space="preserve">
+    <value>Export results</value>
+  </data>
+  <data name="ScanExport_Scope" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="ScanExport_Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="ScanExport_VisibleColumns" xml:space="preserve">
+    <value>Contains the visible columns of the table in their order.</value>
+  </data>
+  <data name="ScanExport_AllFields" xml:space="preserve">
+    <value>Contains all details for use in other programs.</value>
+  </data>
+  <data name="ScanExport_Title" xml:space="preserve">
+    <value>IPSwitcher – Scan results</value>
+  </data>
+  <data name="ScanExport_Range" xml:space="preserve">
+    <value>Address ranges: {0}</value>
+  </data>
+  <data name="ScanExport_Started" xml:space="preserve">
+    <value>Started: {0:g}</value>
+  </data>
+  <data name="ScanExport_Count" xml:space="preserve">
+    <value>Entries: {0:N0}</value>
+  </data>
+  <data name="ScanExport_Done" xml:space="preserve">
+    <value>Saved as {0}</value>
+  </data>
+  <data name="ScanExport_Failed" xml:space="preserve">
+    <value>The file could not be saved: {0}</value>
+  </data>
+  <data name="Device_KeyMac" xml:space="preserve">
+    <value>Shown for every device with the MAC address {0}.</value>
+  </data>
+  <data name="Device_KeyAddress" xml:space="preserve">
+    <value>The MAC address is not known. The text is shown for the address {0}, also in other networks.</value>
+  </data>
+  <data name="Device_SaveScan" xml:space="preserve">
+    <value>Save range as scan profile</value>
+  </data>
+  <data name="Editor_ScanProfile" xml:space="preserve">
+    <value>Linked scan profile</value>
+  </data>
+  <data name="Editor_ScanProfileHint" xml:space="preserve">
+    <value>After the profile was applied, IPSwitcher offers to open the scanner with it.</value>
+  </data>
+  <data name="ScannerSettings_Interface" xml:space="preserve">
+    <value>Default interface</value>
+  </data>
+  <data name="ScannerSettings_Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="ScannerSettings_Save" xml:space="preserve">
+    <value>Save scans in the history</value>
+  </data>
+  <data name="ScannerSettings_SaveText" xml:space="preserve">
+    <value>Stored on this computer only. Needed to recognize new devices and to compare scans.</value>
+  </data>
+  <data name="ScannerSettings_SaveCancelled" xml:space="preserve">
+    <value>Also save cancelled scans</value>
+  </data>
+  <data name="ScannerSettings_Count" xml:space="preserve">
+    <value>Saved scans at most</value>
+  </data>
+  <data name="ScannerSettings_Age" xml:space="preserve">
+    <value>Delete scans after</value>
+  </data>
+  <data name="ScannerSettings_Days" xml:space="preserve">
+    <value>{0:N0} days</value>
+  </data>
+  <data name="ScannerSettings_Unlimited" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="ScannerSettings_Format" xml:space="preserve">
+    <value>Default export format</value>
+  </data>
+  <data name="ScannerSettings_Methods" xml:space="preserve">
+    <value>Methods and ports</value>
+  </data>
+  <data name="ScannerSettings_Limits" xml:space="preserve">
+    <value>Limits and vendor data</value>
+  </data>
+  <data name="Scan_ReadingHistory" xml:space="preserve">
+    <value>Reading the scan history …</value>
   </data>
 </root>

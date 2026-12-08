@@ -83,17 +83,8 @@ public sealed class ProfileService(IDocumentStore<List<NetworkProfile>> store, T
         };
     }
 
-    internal static string GetUniqueName(string name, IReadOnlyCollection<NetworkProfile> existing)
-    {
-        var candidate = name;
-        for (var number = 2; existing.Any(p => p.Name.Equals(candidate, StringComparison.CurrentCultureIgnoreCase)); number++)
-        {
-            var suffix = $" ({number})";
-            candidate = name[..Math.Min(name.Length, ProfileValidator.MaxNameLength - suffix.Length)] + suffix;
-        }
-
-        return candidate;
-    }
+    internal static string GetUniqueName(string name, IReadOnlyCollection<NetworkProfile> existing) =>
+        UniqueName.Create(name, [.. existing.Select(p => p.Name)]);
 
     internal Task ClearCategoryAsync(Guid categoryId) => Items.Any(p => p.CategoryId == categoryId)
         ? UpdateAsync(profiles =>

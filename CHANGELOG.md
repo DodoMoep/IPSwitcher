@@ -5,10 +5,28 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unveröffentlicht]
 
-### Behoben (seit 1.0.0-rc.1)
+Geplant als Version 1.1.0. Version 1.0.0 ist nur als Vorabversion erschienen.
 
+### Hinzugefügt
+
+- IP-Scanner: Geräte im Netz über Ping und ARP finden, mit Hostname, MAC-Adresse und Hersteller
+- IP-Scanner: TCP-Ports prüfen, mit mitgelieferten und eigenen Portprofilen; Namen und Dienste über NetBIOS und mDNS
+- IP-Scanner: Scanprofile, auch verknüpft mit Netzwerkprofilen; Scanverlauf mit Vergleich und Erkennung neuer Geräte
+- IP-Scanner: eigene Namen und Beschreibungen für Geräte; Export als CSV, JSON und HTML
+- IP-Scanner: Filter, anpassbare Spalten, Gerätedetails und Kontextmenü mit Übergabe an die Netzwerktools
+
+### Behoben
+
+- Die App startet auch, wenn in den Einstellungen das helle oder dunkle Design fest gewählt ist
 - Profile lassen sich auch anwenden, wenn kein Netzwerkkabel angeschlossen ist
 - Adresskonflikte im Netzwerk werden auch bei IPv6 gemeldet
+
+### Geändert
+
+- Die vollständige Sicherung enthält auch die Daten des IP-Scanners, ohne Scanverlauf. Ältere Sicherungen lassen sich weiter
+  einspielen und lassen diese Daten unverändert
+
+## [1.0.0-rc.1] – 2026-12-07
 
 ### Hinzugefügt
 

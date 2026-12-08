@@ -17,6 +17,18 @@ public sealed class AppPaths(string root)
 
     public string ManagedRoutes => Path.Combine(Root, "managed-routes.json");
 
+    public string ScannerSettings => Path.Combine(Root, "scanner", "settings.json");
+
+    public string PortProfiles => Path.Combine(Root, "scanner", "port-profiles.json");
+
+    public string ScanProfiles => Path.Combine(Root, "scanner", "scan-profiles.json");
+
+    public string DeviceNotes => Path.Combine(Root, "scanner", "device-notes.json");
+
+    public string ScanHistory => Path.Combine(Root, "scanner", "history");
+
+    public string Vendors => Path.Combine(Root, "scanner", "vendor-database", "vendors.json");
+
     public string History => Path.Combine(Root, "history");
 
     public string Backups => Path.Combine(Root, "backups");

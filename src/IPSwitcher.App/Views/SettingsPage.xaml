@@ -3,7 +3,8 @@
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-  xmlns:l="clr-namespace:IPSwitcher.App.Localization">
+  xmlns:l="clr-namespace:IPSwitcher.App.Localization"
+  xmlns:views="clr-namespace:IPSwitcher.App.Views">
   <Page.Resources>
     <Style x:Key="SettingCard" BasedOn="{StaticResource {x:Type ui:Card}}" TargetType="ui:Card">
       <Setter Property="Margin" Value="0,0,0,6" />
@@ -80,6 +81,54 @@
         <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{l:Loc Settings_AutoStart}" />
       </DockPanel>
     </ui:Card>
+    <ui:CardExpander Margin="0,0,0,6" Header="{l:Loc Nav_Scanner}" Icon="{ui:SymbolIcon Radar20}">
+      <StackPanel DataContext="{Binding Scanner}">
+        <DockPanel Margin="0,0,0,10">
+          <ComboBox Width="240" AutomationProperties.Name="{l:Loc ScannerSettings_Interface}" DisplayMemberPath="Text" DockPanel.Dock="Right" ItemsSource="{Binding Interfaces}" SelectedValue="{Binding DefaultInterface}" SelectedValuePath="Value" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{l:Loc ScannerSettings_Interface}" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,10">
+          <ui:ToggleSwitch AutomationProperties.Name="{l:Loc ScannerSettings_Save}" DockPanel.Dock="Right" IsChecked="{Binding SavesScans}" />
+          <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource Body}" Text="{l:Loc ScannerSettings_Save}" />
+            <TextBlock Style="{StaticResource Secondary}" Text="{l:Loc ScannerSettings_SaveText}" />
+          </StackPanel>
+        </DockPanel>
+        <DockPanel Margin="0,0,0,10">
+          <ui:ToggleSwitch AutomationProperties.Name="{l:Loc ScannerSettings_SaveCancelled}" DockPanel.Dock="Right" IsChecked="{Binding SavesCancelledScans}" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{l:Loc ScannerSettings_SaveCancelled}" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,10">
+          <ComboBox Width="240" AutomationProperties.Name="{l:Loc ScannerSettings_Count}" DisplayMemberPath="Text" DockPanel.Dock="Right" ItemsSource="{Binding Counts}" SelectedValue="{Binding MaxScans}" SelectedValuePath="Value" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{l:Loc ScannerSettings_Count}" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,10">
+          <ComboBox Width="240" AutomationProperties.Name="{l:Loc ScannerSettings_Age}" DisplayMemberPath="Text" DockPanel.Dock="Right" ItemsSource="{Binding Ages}" SelectedValue="{Binding MaxScanAgeDays}" SelectedValuePath="Value" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{l:Loc ScannerSettings_Age}" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,10">
+          <ComboBox Width="240" AutomationProperties.Name="{l:Loc ScannerSettings_Format}" DisplayMemberPath="Text" DockPanel.Dock="Right" ItemsSource="{Binding Formats}" SelectedValue="{Binding ExportFormat}" SelectedValuePath="Value" />
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{l:Loc ScannerSettings_Format}" />
+        </DockPanel>
+        <TextBlock Margin="0,8,0,4" Style="{StaticResource ItemTitle}" Text="{l:Loc ScannerSettings_Methods}" />
+        <views:ScannerMethods DataContext="{Binding Scanner}" />
+        <TextBlock Margin="0,12,0,8" Style="{StaticResource ItemTitle}" Text="{l:Loc ScannerSettings_Limits}" />
+        <views:ScannerLimits DataContext="{Binding Scanner}" />
+        <TextBlock Margin="0,16,0,4" Style="{StaticResource ItemTitle}" Text="{l:Loc Scan_Columns}" />
+        <ItemsControl Focusable="False" ItemsSource="{Binding Scanner.Columns}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <CheckBox MinWidth="180" Content="{Binding Header}" IsChecked="{Binding IsVisible}" IsEnabled="{Binding CanHide}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ui:CardExpander>
     <ui:Card Style="{StaticResource SettingCard}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">

@@ -69,6 +69,69 @@ deinstallieren. Der ARM64-Installer lehnt x64-Systeme ab. Die portable Version s
 Update-Suche wurde mit echten GitHub-Antworten geprüft, Herunterladen und Ablehnen gegen einen simulierten Server. Die
 offenen Punkte brauchen zwei veröffentlichte Versionen, ein Zertifikat oder ein ARM64-Gerät.
 
+## IP-Scanner (nächste Minor-Version)
+
+Nachtrag zum ursprünglichen Auftrag. Die offenen Punkte oben brauchen Hardware, ein Zertifikat oder eine Entscheidung und
+berühren den Scanner nicht; er wurde deshalb am 07.12.2026 auf ausdrücklichen Wunsch vorgezogen. Aufbau: [docs/IP_SCANNER.md](docs/IP_SCANNER.md).
+
+### Phase A – Grundfunktionen
+
+- [x] Seite „IP-Scanner“, Auswahl von Interface und Quelladresse, Vorschlag des Subnetzes
+- [x] Bereiche lesen, zusammenfassen, zählen; Warnung und Höchstzahl
+- [x] Ping, ARP und Reverse DNS, gebunden an das Interface
+- [x] Herstellerdaten: aus Dateien laden, suchen, optional automatisch aktualisieren
+- [x] Herstellerdaten vom echten Server der IEEE heruntergeladen
+- [x] Ergebnistabelle mit Sortierung und Suche, Fortschritt, Abbruch, Auswahl erneut prüfen
+- [x] Ende des Scans, wenn sich das Interface ändert
+
+Geprüft am 07.12.2026: alle 20 Integrationstests in Windows Sandbox, darunter ein echter Scan mit Ping und ARP; ARP dort
+zusätzlich ohne Administratorrechte. Die Oberfläche lief mit einem simulierten Netz. Am 08.12.2026 in Windows Sandbox: Download
+der drei Listen vom Server der IEEE, Speichern, erneutes Laden und Suche. Nicht geprüft: die Bindung auf einem Rechner mit
+mehreren verbundenen Interfaces.
+
+### Phase B – Ports, Dienste und Integration
+
+- [x] TCP-Ports mit den Zuständen offen, geschlossen, keine Antwort, nicht geprüft
+- [x] Portprofile: vordefiniert und eigene, Import und Export
+- [x] NetBIOS, mDNS/DNS-SD
+- [x] Gerätedetails, Kontextmenü, Übergabe an die Netzwerktools
+- [x] Weitere Filter; Spalten ein- und ausblenden, anordnen und merken
+
+Geprüft am 08.12.2026: alle 23 Integrationstests in Windows Sandbox, darunter 5000 Ports des eigenen Rechners und mDNS mit
+einem simulierten Drucker. Über Rechnergrenzen: mDNS von der Sandbox zum Host, NetBIOS vom Host zur Sandbox. Die Programme des
+Kontextmenüs wurden in der Sandbox gestartet. Die Oberfläche lief mit einem simulierten Netz. Nicht geprüft: Drucker, Kameras und
+andere echte Geräte, ein Domänencontroller.
+
+Der Filter „neue Geräte“ braucht den Scanverlauf, die Übernahme in ein Scanprofil die Scanprofile; beides gehört zu Phase C.
+
+### Phase C – Speichern und Auswerten
+
+- [x] Scanprofile, Verknüpfung mit Netzwerkprofilen, Aufruf aus Interface- und Profilansicht
+- [x] Scanverlauf mit Aufbewahrung, Vergleich zweier Scans, Filter „neue Geräte“
+- [x] Eigene Namen und Notizen zu Geräten
+- [x] Export als CSV, JSON und HTML
+- [x] Bereich „IP-Scanner“ in den Einstellungen, Scannerdaten in der vollständigen Sicherung
+
+Geprüft am 08.12.2026: Unit-Tests mit simuliertem Netz, alle 23 Integrationstests in Windows Sandbox. Dort lief auch die komplette
+Scannerseite gegen das echte Netz der Sandbox, vom Knopf „Netz scannen“ bis zum gespeicherten Verlauf. Alle neuen Fenster wurden
+gerendert. Nicht geprüft: die CSV-Datei in Excel selbst.
+
+### Phase D – Abschluss
+
+- [x] Leistung mit großen Netzen, Sicherheitsprüfung, vollständige Regression
+- [x] Übersetzungen, Dokumentation, Installer, portable Version, Release vorbereiten
+- [ ] Vorabversion 1.1.0-rc.1 veröffentlicht
+
+Geprüft am 08.12.2026 mit den Paketen 1.1.0-rc.1 in Windows Sandbox: Update von 1.0.0-rc.1 über den Installer, während die alte
+Version läuft; Daten bleiben erhalten; Scan mit der installierten App; Profil mit verknüpftem Scan über den echten Helper
+anwenden; Deinstallation; portable Version über die alte entpackt, ohne Spuren außerhalb ihres Ordners. Der ARM64-Installer lehnt
+x64-Systeme ab. Leistung: simuliertes `/16` mit 6.500 Geräten, siehe [docs/SCANNER_LIMITATIONS.md](docs/SCANNER_LIMITATIONS.md).
+
+Dabei gefunden und behoben: Mit fest gewähltem hellen oder dunklen Design startete die App nicht. Das betrifft auch die
+veröffentlichte Version 1.0.0-rc.1.
+
+Später möglich, nicht geplant: IPv6 Neighbor Discovery, SNMP, LLDP, UDP, Topologie, IPAM-Systeme.
+
 ## Offene Entscheidungen
 
 - **Lizenz:** noch nicht festgelegt, deshalb gibt es noch keine Datei `LICENSE`. Vor der ersten Veröffentlichung nötig.

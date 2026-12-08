@@ -12,7 +12,7 @@ namespace IPSwitcher.Infrastructure.Diagnostics;
 public sealed class DnsClient : IDnsClient
 {
     public async Task<DnsResponse> QueryAsync(
-        IPEndPoint server, string name, DnsRecordType type, TimeSpan timeout, CancellationToken cancellationToken)
+        IPEndPoint server, string name, DnsRecordType type, TimeSpan timeout, IPAddress? source, CancellationToken cancellationToken)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(timeout);
@@ -21,8 +21,8 @@ public sealed class DnsClient : IDnsClient
         try
         {
             // An answer that does not fit into one packet is fetched again over TCP.
-            var response = await QueryUdpAsync(server, question, id, limit.Token).ConfigureAwait(false);
-            return response.IsTruncated ? await QueryTcpAsync(server, question, id, limit.Token).ConfigureAwait(false) : response;
+            var response = await QueryUdpAsync(server, source, question, id, limit.Token).ConfigureAwait(false);
+            return response.IsTruncated ? await QueryTcpAsync(server, source, question, id, limit.Token).ConfigureAwait(false) : response;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -41,9 +41,19 @@ public sealed class DnsClient : IDnsClient
         session.InvokeMethod(CimAccess.Namespace, "MSFT_DNSClientCache", "Clear", parameters);
     });
 
-    private static async Task<DnsResponse> QueryUdpAsync(IPEndPoint server, byte[] question, ushort id, CancellationToken cancellationToken)
+    private static void Bind(Socket socket, IPAddress? source)
+    {
+        if (source is not null)
+        {
+            socket.Bind(new IPEndPoint(source, 0));
+        }
+    }
+
+    private static async Task<DnsResponse> QueryUdpAsync(
+        IPEndPoint server, IPAddress? source, byte[] question, ushort id, CancellationToken cancellationToken)
     {
         using var socket = new Socket(server.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+        Bind(socket, source);
 
         // Connecting makes Windows drop packets from anyone but this server.
         await socket.ConnectAsync(server, cancellationToken).ConfigureAwait(false);
@@ -61,9 +71,11 @@ public sealed class DnsClient : IDnsClient
         }
     }
 
-    private static async Task<DnsResponse> QueryTcpAsync(IPEndPoint server, byte[] question, ushort id, CancellationToken cancellationToken)
+    private static async Task<DnsResponse> QueryTcpAsync(
+        IPEndPoint server, IPAddress? source, byte[] question, ushort id, CancellationToken cancellationToken)
     {
         using var socket = new Socket(server.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+        Bind(socket, source);
         await socket.ConnectAsync(server, cancellationToken).ConfigureAwait(false);
         await using var stream = new NetworkStream(socket);
         var request = new byte[question.Length + 2];

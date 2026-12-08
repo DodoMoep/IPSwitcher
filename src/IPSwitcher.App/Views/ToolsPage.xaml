@@ -6,24 +6,10 @@
   xmlns:l="clr-namespace:IPSwitcher.App.Localization"
   ScrollViewer.CanContentScroll="False">
   <Page.Resources>
-    <Style x:Key="Field" TargetType="StackPanel">
-      <Setter Property="Margin" Value="0,0,10,10" />
-    </Style>
-    <Style x:Key="Label" BasedOn="{StaticResource Body}" TargetType="TextBlock">
-      <Setter Property="Margin" Value="0,0,0,4" />
-    </Style>
     <Style x:Key="Fixed" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
       <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
       <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-    <Style x:Key="Table" BasedOn="{StaticResource {x:Type DataGrid}}" TargetType="DataGrid">
-      <Setter Property="AutoGenerateColumns" Value="False" />
-      <Setter Property="IsReadOnly" Value="True" />
-      <Setter Property="HeadersVisibility" Value="Column" />
-      <Setter Property="CanUserReorderColumns" Value="False" />
-      <Setter Property="ClipboardCopyMode" Value="IncludeHeader" />
-      <Setter Property="GridLinesVisibility" Value="Horizontal" />
     </Style>
     <!-- The default style hardly shows which tab is selected. -->
     <Style TargetType="TabItem">
@@ -61,7 +47,7 @@
         Icon="{ui:SymbolIcon Copy24}" />
       <TextBlock Style="{StaticResource PageTitle}" Text="{l:Loc Nav_Tools}" />
     </DockPanel>
-    <TabControl x:Name="Tabs">
+    <TabControl x:Name="Tabs" SelectedIndex="{Binding SelectedTab}">
       <TabItem Header="{l:Loc Tools_Ping}">
         <DockPanel DataContext="{Binding Ping}" Style="{StaticResource TabPanel}">
           <WrapPanel DockPanel.Dock="Top">

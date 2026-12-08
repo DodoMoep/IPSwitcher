@@ -18,6 +18,7 @@ public sealed partial class ApplyViewModel(
     ConflictAnalyzer conflicts,
     ManagedRouteService managedRoutes,
     SettingsService settings,
+    ScannerActions scanner,
     IUserInterface ui) : ObservableObject, IDisposable
 {
     private ChangeRequest? _change;
@@ -255,6 +256,10 @@ public sealed partial class ApplyViewModel(
 
         Finished?.Invoke(this, EventArgs.Empty);
         await ui.ReportAsync(result, Loc.Format("Result_Applied", adapter.Name));
+        if (result.IsSuccess && _change is { Profile: { } profile, Reason: not ChangeReason.AddressesRemoved })
+        {
+            await scanner.OfferAsync(profile, adapter.Adapter);
+        }
     }
 
     [RelayCommand]

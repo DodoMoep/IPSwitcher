@@ -7,6 +7,7 @@ wesentlichen Entscheidungen. Details stehen in:
 - [docs/SECURITY.md](docs/SECURITY.md): Administratorrechte und Helper-Protokoll
 - [docs/RECOVERY.md](docs/RECOVERY.md): Sicherung, Wiederherstellung, automatischer Rollback
 - [docs/UI_DESIGN.md](docs/UI_DESIGN.md): Entwurf der Benutzeroberfläche
+- [docs/IP_SCANNER.md](docs/IP_SCANNER.md): IP-Scanner
 - [docs/RELEASE.md](docs/RELEASE.md): Pakete bauen und veröffentlichen
 
 ## Überblick
@@ -61,6 +62,7 @@ IPSwitcher/
 │  │  ├─ Models/                 Profile, Adapter, Snapshots, Sicherungen, Einstellungen
 │  │  ├─ Net/                    IPv4-Rechenfunktionen
 │  │  ├─ Profiles/               Profildienst, Erzeugung aus Ist-Zustand
+│  │  ├─ Scanning/               IP-Scanner: Bereiche, Ablauf, Herstellerdaten
 │  │  ├─ Updates/                Versionen, Namen und Prüfsummen der Release-Dateien
 │  │  └─ Validation/             Regeln mit Fehlercodes
 │  ├─ IPSwitcher.Infrastructure/ Network, Diagnostics, Storage, Privileged, Updates, Windows, Logging
@@ -145,6 +147,7 @@ Dieses Format haben auch Exportdateien. Ihre Daten tragen zusätzlich die Kennun
 | `profiles.json`, `categories.json`, `settings.json` | Benutzerdaten |
 | `managed-routes.json` | von IPSwitcher angelegte Routen |
 | `pending.json` | Vermerk über eine unbestätigte Änderung |
+| `scanner\` | Einstellungen des IP-Scanners, Port- und Scanprofile, Gerätenotizen, Scanverlauf, Herstellerdaten |
 | `backups\`, `history\` | je Sicherung bzw. Änderung eine Datei |
 
 Alle Dateien liegen unter `%LOCALAPPDATA%\IPSwitcher\`. Befindet sich `portable.txt` neben dem Programm, liegen sie
@@ -176,3 +179,9 @@ Der Interface-Index wird erst unmittelbar vor einer Operation aus der GUID ermit
 | E9 | Tray-Symbol über Windows Forms | WPF bietet keines. Windows Forms gehört zur .NET-Desktop-Laufzeit, es kommt kein Paket hinzu. |
 | E10 | SDK über `global.json` auf .NET 10 festgelegt | Sonst würde stillschweigend ein neueres installiertes SDK benutzt. |
 | E11 | Eigener DNS-Client statt eines Pakets | Windows bietet keine API, die einen bestimmten Server nach einem bestimmten Typ fragt und strukturierte Daten liefert. Der benötigte Teil des Protokolls ist klein und vollständig getestet. |
+| E12 | ARP über `SendARP` statt Rohpaketen | Funktioniert ohne Administratorrechte und ohne Treiber wie Npcap. Preis: Windows legt das Zeitlimit von etwa drei Sekunden fest. |
+| E13 | Eigene Threads für blockierende Aufrufe des Scanners | `IcmpSendEcho2Ex` und `SendARP` blockieren. Im Thread-Pool würde ein Scan den Rest der App ausbremsen. Die Zahl ist auf 256 begrenzt. |
+| E14 | Herstellerdaten der IEEE werden nicht mitgeliefert | Bedingungen für die Weitergabe sind nicht dokumentiert. Der Benutzer lädt sie selbst herunter oder aus Dateien. |
+| E15 | Ports über normale Verbindungen statt halboffener (SYN-Scan) | Braucht weder Administratorrechte noch einen Treiber und verhält sich wie jedes andere Programm. |
+| E16 | NetBIOS und mDNS selbst umgesetzt | Je ein kleiner Nachrichtentyp, mDNS nutzt den vorhandenen DNS-Decoder. Eine Bibliothek ließe sich nicht an das Interface binden, ohne sie zu prüfen und zu pflegen. |
+| E17 | Scanverlauf als eine Datei je Scan, ohne Adressen ohne Antwort | Kommt ohne Datenbank aus und bleibt auch bei großen Netzen klein. Was geprüft wurde, steht als Bereich dabei; der Vergleich braucht genau das. |

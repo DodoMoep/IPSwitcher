@@ -5,6 +5,7 @@ using IPSwitcher.Core.Abstractions;
 using IPSwitcher.Core.Configuration;
 using IPSwitcher.Core.Models;
 using IPSwitcher.Core.Profiles;
+using IPSwitcher.Core.Scanning;
 
 namespace IPSwitcher.App.ViewModels;
 
@@ -15,14 +16,17 @@ public sealed partial class OverviewViewModel : ObservableObject
     private readonly INetworkMonitor _monitor;
     private readonly ProfileService _profiles;
     private readonly CategoryService _categories;
+    private readonly ScanProfileService _scanProfiles;
     private readonly AdapterActions _actions;
     private readonly IUserInterface _ui;
 
-    public OverviewViewModel(INetworkMonitor monitor, ProfileService profiles, CategoryService categories, AdapterActions actions, IUserInterface ui)
+    public OverviewViewModel(
+        INetworkMonitor monitor, ProfileService profiles, CategoryService categories, ScanProfileService scanProfiles, AdapterActions actions, IUserInterface ui)
     {
         _monitor = monitor;
         _profiles = profiles;
         _categories = categories;
+        _scanProfiles = scanProfiles;
         _actions = actions;
         _ui = ui;
         monitor.Changed += (_, _) => ui.Post(UpdateAdapters);
@@ -69,7 +73,7 @@ public sealed partial class OverviewViewModel : ObservableObject
     [RelayCommand]
     private async Task CreateProfileAsync()
     {
-        var editor = ProfileEditorViewModel.ForProfile(ProfileEditorViewModel.CreateTemplate(), isNew: true, _monitor.Adapters, _categories.Categories);
+        var editor = ProfileEditorViewModel.ForProfile(ProfileEditorViewModel.CreateTemplate(), isNew: true, _monitor.Adapters, _categories.Categories, _scanProfiles.Profiles);
         if (_ui.ShowEditor(editor))
         {
             await _profiles.SaveAsync(editor.ToProfile());

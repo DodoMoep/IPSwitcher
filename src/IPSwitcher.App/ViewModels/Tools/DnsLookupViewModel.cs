@@ -94,6 +94,7 @@ public sealed partial class DnsLookupViewModel : ObservableObject
                 isReverse ? DnsMessage.GetReverseName(IPAddress.Parse(address)) : Name,
                 isReverse ? DnsRecordType.PTR : Type,
                 _timeout,
+                null,
                 cancellationToken);
             Records = response.Answers;
             var text = response is { Code: DnsResponseCode.NoError, Answers.Count: 0 } ? Loc.Get("Tools_NoRecords") : Loc.Of(response.Code);

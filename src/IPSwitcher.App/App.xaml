@@ -42,6 +42,20 @@
       <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Body}">
         <Setter Property="Margin" Value="0,12,0,4" />
       </Style>
+      <Style x:Key="Field" TargetType="StackPanel">
+        <Setter Property="Margin" Value="0,0,10,10" />
+      </Style>
+      <Style x:Key="Label" BasedOn="{StaticResource Body}" TargetType="TextBlock">
+        <Setter Property="Margin" Value="0,0,0,4" />
+      </Style>
+      <Style x:Key="Table" BasedOn="{StaticResource {x:Type DataGrid}}" TargetType="DataGrid">
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="CanUserReorderColumns" Value="False" />
+        <Setter Property="ClipboardCopyMode" Value="IncludeHeader" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+      </Style>
       <DataTemplate x:Key="ProfileText">
         <DockPanel>
           <Border Width="4" Margin="0,0,12,0" Background="{Binding Color}" CornerRadius="2" DockPanel.Dock="Left" />

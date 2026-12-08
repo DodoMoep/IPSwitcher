@@ -61,7 +61,7 @@ public sealed class NetworkProbe : IProbe
         if (source is { AddressFamily: AddressFamily.InterNetwork } && target.AddressFamily == AddressFamily.InterNetwork)
         {
             // The framework offers no way to choose the source address.
-            return await Task.Run(() => NativePing.Send(source, target, hopLimit, timeout, _payload), cancellationToken).ConfigureAwait(false);
+            return await BlockingCalls.RunAsync(() => NativePing.Send(source, target, hopLimit, timeout, _payload), cancellationToken).ConfigureAwait(false);
         }
 
         var elapsed = Stopwatch.StartNew();
@@ -87,7 +87,11 @@ public sealed class NetworkProbe : IProbe
         }
     }
 
-    public async Task<PortOutcome> TestPortAsync(IPAddress target, int port, TimeSpan timeout, CancellationToken cancellationToken)
+    public Task<string?> GetMacAddressAsync(IPAddress target, IPAddress source, CancellationToken cancellationToken) =>
+        BlockingCalls.RunAsync(() => NativeArp.Send(target, source), cancellationToken);
+
+    public async Task<PortOutcome> TestPortAsync(
+        IPAddress target, int port, IPAddress? source, TimeSpan timeout, CancellationToken cancellationToken)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(timeout);
@@ -98,6 +102,11 @@ public sealed class NetworkProbe : IProbe
             DisableRetransmission(socket);
             try
             {
+                if (source is not null)
+                {
+                    socket.Bind(new IPEndPoint(source, 0));
+                }
+
                 await socket.ConnectAsync(new IPEndPoint(target, port), limit.Token).ConfigureAwait(false);
                 return new(PortStatus.Open, elapsed.Elapsed.TotalMilliseconds);
             }
@@ -111,7 +120,12 @@ public sealed class NetworkProbe : IProbe
             }
             catch (SocketException exception)
             {
-                var status = exception.SocketErrorCode == SocketError.ConnectionRefused ? PortStatus.Refused : PortStatus.Unreachable;
+                var status = exception.SocketErrorCode switch
+                {
+                    SocketError.ConnectionRefused => PortStatus.Refused,
+                    SocketError.HostUnreachable or SocketError.NetworkUnreachable or SocketError.HostDown => PortStatus.Unreachable,
+                    _ => PortStatus.Failed,
+                };
                 return new(status, elapsed.Elapsed.TotalMilliseconds);
             }
         }
